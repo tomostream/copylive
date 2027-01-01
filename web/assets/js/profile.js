@@ -922,16 +922,14 @@ export function initProfile() {
         '</span><span class="t-sym">' +
         esc(A.tokenLabel(t)) +
         "</span></span>" +
-        '<span class="t-sub">' +
-        fmtNum(t.amount) +
-        " " +
-        esc(A.tokenText(t)) +
-        (quote ? " · " + quote : "") +
-        " · " +
+        '<span class="t-sub t-trade-sub"><span class="t-time">' +
         ago(t.time) +
+        '</span><span class="t-sub-rest"> · ' +
+        fmtNum(t.amount) +
+        (quote ? " · " + quote : "") +
         ' · <a href="' +
         esc(t.txUrl) +
-        '" target="_blank" rel="noopener">Tx</a></span></span>' +
+        '" target="_blank" rel="noopener">Tx</a></span></span></span>' +
         '<span class="t-actions"><button class="btn btn-buy btn-sm" data-sp-act="buy" data-i="' +
         i +
         '">Buy</button><button class="btn btn-sell btn-sm" data-sp-act="sell" data-i="' +

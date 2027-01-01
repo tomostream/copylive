@@ -267,13 +267,9 @@ setInterval(() => loadTrades(true), C.refresh.tradesMs);
 setInterval(() => {
   document.querySelectorAll("#feedList .trade").forEach((row) => {
     const t = state.trades[+row.dataset.i];
-    const sub = row.querySelector(".t-sub");
-    if (!t || !sub) return;
-    for (const n of sub.childNodes) {
-      if (n.nodeType === 3 && /ago/.test(n.textContent)) {
-        n.textContent = n.textContent.replace(/\d+[smhd] ago/, ago(t.time));
-      }
-    }
+    const time = row.querySelector(".t-time");
+    if (!t || !time) return;
+    time.textContent = ago(t.time);
   });
   if (state.current) renderTokenBar();
 }, 15000);

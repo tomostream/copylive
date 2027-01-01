@@ -7280,3 +7280,25 @@ html body a#githubLink svg {
     grid-column: 1 / -1;
   }
 }
+
+/* Keep trade time visible; truncate only the trailing trade details */
+html body .t-sub.t-trade-sub,
+html body .feed .t-sub.t-trade-sub {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre;
+  overflow: hidden;
+}
+.t-time {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.t-sub-rest {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
