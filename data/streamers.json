@@ -2454,9 +2454,7 @@
       }
     ],
     "avatar": null,
-    "chains": [
-      "solana"
-    ],
+    "chains": ["solana"],
     "wallets": [
       {
         "chain": "solana",
@@ -2489,9 +2487,7 @@
       }
     ],
     "avatar": null,
-    "chains": [
-      "solana"
-    ],
+    "chains": ["solana"],
     "wallets": [
       {
         "chain": "solana",
