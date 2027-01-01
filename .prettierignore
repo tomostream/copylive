@@ -1,0 +1,10 @@
+node_modules/
+dist-site/
+package-lock.json
+api/
+*.php
+*.sql
+*.svg
+*.png
+*.webp
+*.woff2

@@ -1,0 +1,20 @@
+{
+  "name": "copylive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Live crypto trader streams paired with real-time onchain wallet trades and integrated swaps",
+  "scripts": {
+    "lint": "eslint web/assets/js worker/src worker/scripts scripts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "validate:data": "node scripts/validate-data.mjs",
+    "check": "npm run lint && npm run format:check && npm run validate:data"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.18.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2"
+  }
+}
