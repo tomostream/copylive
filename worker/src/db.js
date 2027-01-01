@@ -407,21 +407,21 @@ async function collectWallets(env, wallets, px, _now) {
 
   // Keep the latest fetched trades per streamer in the Cache API so feeds stay current while D1 writes are blocked.
   // Always mirror the latest fetched trades per streamer into the Cache API (feeds and overview read it while D1 writes are blocked).
-    const byStreamer = new Map();
-    for (const t of allTrades) {
-      if (!byStreamer.has(t.streamer_id)) byStreamer.set(t.streamer_id, []);
-      byStreamer.get(t.streamer_id).push(t);
+  const byStreamer = new Map();
+  for (const t of allTrades) {
+    if (!byStreamer.has(t.streamer_id)) byStreamer.set(t.streamer_id, []);
+    byStreamer.get(t.streamer_id).push(t);
+  }
+  for (const sid of streamerIds) {
+    const prev = await cacheGet("live/" + sid);
+    const merged = new Map();
+    for (const t of [...(byStreamer.get(sid) || []), ...((prev && prev.trades) || [])]) {
+      const k = t.chain + "|" + t.tx_sig;
+      if (!merged.has(k)) merged.set(k, t);
     }
-    for (const sid of streamerIds) {
-      const prev = await cacheGet("live/" + sid);
-      const merged = new Map();
-      for (const t of [...(byStreamer.get(sid) || []), ...((prev && prev.trades) || [])]) {
-        const k = t.chain + "|" + t.tx_sig;
-        if (!merged.has(k)) merged.set(k, t);
-      }
-      const list = [...merged.values()].sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, 120);
-      await cachePut("live/" + sid, { at: nowSec, trades: list }, 6 * 3600);
-    }
+    const list = [...merged.values()].sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, 120);
+    await cachePut("live/" + sid, { at: nowSec, trades: list }, 6 * 3600);
+  }
 
   // PnL is computed from stored trades on read; the daily rollup is refreshed once a day (dailyMaintenance).
   return {
@@ -450,7 +450,16 @@ export async function syncMissingWallets(env) {
       stmts.push(
         env.DB.prepare(
           "INSERT OR IGNORE INTO streamers (id, name, x_handle, platform, avatar_url, chains_json, channels_json, active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
-        ).bind(s.id, s.name, s.handle || null, s.platform, s.avatar || null, JSON.stringify(s.chains || []), JSON.stringify(s.channels || []), now)
+        ).bind(
+          s.id,
+          s.name,
+          s.handle || null,
+          s.platform,
+          s.avatar || null,
+          JSON.stringify(s.chains || []),
+          JSON.stringify(s.channels || []),
+          now
+        )
       );
     }
     for (const w of s.wallets || []) {
@@ -459,7 +468,11 @@ export async function syncMissingWallets(env) {
         const addr = ch === "solana" ? w.address : String(w.address).toLowerCase();
         if (haveW.has(ch + "|" + addr.toLowerCase())) continue;
         stmts.push(
-          env.DB.prepare("INSERT OR IGNORE INTO wallets (streamer_id, chain, address) VALUES (?, ?, ?)").bind(s.id, ch, addr)
+          env.DB.prepare("INSERT OR IGNORE INTO wallets (streamer_id, chain, address) VALUES (?, ?, ?)").bind(
+            s.id,
+            ch,
+            addr
+          )
         );
         added.push(s.id + ":" + ch);
       }
@@ -523,6 +536,3 @@ export async function readHeartbeat(env) {
     return 0;
   }
 }
-
-
-

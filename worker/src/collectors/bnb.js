@@ -393,7 +393,11 @@ export async function alchemyTransfers(chain, wallet, env, fromBlock = 0) {
       let res = null;
       for (let i = 0; i < keys.length && !res; i++) {
         const key = keys[(start + i) % keys.length];
-        const url = "https://" + (chain === "base" ? "base-mainnet" : "bnb-mainnet") + ".g.alchemy.com/v2/" + encodeURIComponent(key);
+        const url =
+          "https://" +
+          (chain === "base" ? "base-mainnet" : "bnb-mainnet") +
+          ".g.alchemy.com/v2/" +
+          encodeURIComponent(key);
         try {
           let r = await fetch(url, {
             method: "POST",

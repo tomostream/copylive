@@ -260,7 +260,9 @@ const initialPick = initialWelcomeSelection();
 if (initialPick) swPreload(initialPick, !!initialStreamer);
 loadStreamers();
 setInterval(loadStreamers, C.refresh.liveMs);
-setInterval(() => { if (!document.hidden && state.selected) loadTrades(true); }, C.refresh.tradesMs);
+setInterval(() => {
+  if (!document.hidden && state.selected) loadTrades(true);
+}, C.refresh.tradesMs);
 setInterval(() => {
   document.querySelectorAll("#feedList .trade").forEach((row) => {
     const t = state.trades[+row.dataset.i];

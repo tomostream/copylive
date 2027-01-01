@@ -23,20 +23,20 @@ import { handleSubmission } from "./routes/submissions.js";
 import { noteVisit, recentVisitor } from "./visits.js";
 
 export async function runCollection(env) {
-        const live = await collectLiveStatus(env);
-        let writesOk = live.writesOk !== false;
-        if (writesOk) {
-          try {
-            const sync = await syncMissingWallets(env);
-            if (sync.ok === false) writesOk = false;
-          } catch (e) {
-            console.error("Wallet sync failed", e?.message || String(e));
-          }
-        }
-        const trades = await collectAllWallets(env, { liveIds: live.liveIds || [] });
-        if (writesOk) writesOk = await writeHeartbeat(env, { live: live.liveNow, wallets: trades.walletsPolled });
-        if (writesOk) await dailyMaintenance(env);
-        return { live: live.liveNow, wallets: trades.walletsPolled };
+  const live = await collectLiveStatus(env);
+  let writesOk = live.writesOk !== false;
+  if (writesOk) {
+    try {
+      const sync = await syncMissingWallets(env);
+      if (sync.ok === false) writesOk = false;
+    } catch (e) {
+      console.error("Wallet sync failed", e?.message || String(e));
+    }
+  }
+  const trades = await collectAllWallets(env, { liveIds: live.liveIds || [] });
+  if (writesOk) writesOk = await writeHeartbeat(env, { live: live.liveNow, wallets: trades.walletsPolled });
+  if (writesOk) await dailyMaintenance(env);
+  return { live: live.liveNow, wallets: trades.walletsPolled };
 }
 
 export default {
@@ -49,10 +49,17 @@ export default {
 
     // Any site traffic (ticker, feed, overview, live list) marks a visit; KV write throttled to 1 per 5 min.
     let visit = { catchUp: false };
-    if (req.method === "GET" && (path === "/api/ticker" || path === "/api/overview-data" || path === "/api/streamers" || /^\/api\/streamer\//.test(path))) {
+    if (
+      req.method === "GET" &&
+      (path === "/api/ticker" ||
+        path === "/api/overview-data" ||
+        path === "/api/streamers" ||
+        /^\/api\/streamer\//.test(path))
+    ) {
       visit = await noteVisit(env);
       // First visitor after an idle stretch: one incremental catch-up (from stored cursors, no backfill).
-      if (visit.catchUp) ctx.waitUntil(runCollection(env).catch((e) => console.error("Catch-up failed", e?.message || String(e))));
+      if (visit.catchUp)
+        ctx.waitUntil(runCollection(env).catch((e) => console.error("Catch-up failed", e?.message || String(e))));
     }
 
     try {

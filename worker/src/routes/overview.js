@@ -39,7 +39,9 @@ export async function handleOverviewData(env, req) {
         storedRows.push({ ...t, streamer_id: sid });
       }
     }
-    storedRows.sort((a, b) => String(a.streamer_id).localeCompare(String(b.streamer_id)) || Number(a.ts) - Number(b.ts));
+    storedRows.sort(
+      (a, b) => String(a.streamer_id).localeCompare(String(b.streamer_id)) || Number(a.ts) - Number(b.ts)
+    );
   }
   const trades = storedRows.map((t) => [
     t.streamer_id,

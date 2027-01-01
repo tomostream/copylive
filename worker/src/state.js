@@ -30,7 +30,12 @@ const health = { blocked: false, checkedAt: 0 };
 
 export function isWriteLimitError(e) {
   const m = String(e?.message || e || "").toLowerCase();
-  return m.includes("exceeded d1") || m.includes("daily row write limit") || m.includes("write limit") || m.includes("free tier");
+  return (
+    m.includes("exceeded d1") ||
+    m.includes("daily row write limit") ||
+    m.includes("write limit") ||
+    m.includes("free tier")
+  );
 }
 
 export function markWriteError(e) {
