@@ -55,7 +55,7 @@ export function applyStreamers(j) {
   state.streamersFailed = false;
   if (!state.selected) {
     const linked = new URLSearchParams(location.search).get("s");
-    const want = linked || store.get("copylive.lastStreamer", null);
+    const want = linked;
     const remembered = state.streamers.find((s) => s.id === want);
     const pick =
       remembered || (linked ? sorted(state.streamers).find((s) => s.live) || sorted(state.streamers)[0] : null);
