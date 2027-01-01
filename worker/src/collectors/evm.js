@@ -3,6 +3,7 @@
  */
 import { QUOTES_EVM } from "../constants.js";
 import { quoteUsdPrice } from "../prices.js";
+import { alchemyTransfers, fetchBnbWalletArchive } from "./bnb.js";
 
 export function parseAlchemyTransfers(transfers, chain, wallet, px) {
   const wLower = wallet.toLowerCase();
@@ -70,55 +71,17 @@ export function parseAlchemyTransfers(transfers, chain, wallet, px) {
 }
 
 export async function fetchEvmWallet(walletRow, env, px) {
-  const key = env.ALCHEMY_API_KEY_PREMIUM || env.ALCHEMY_API_KEY;
-  if (!key) return { trades: [], cursor: walletRow.last_cursor, backfilled: 1 };
-  const host = walletRow.chain === "base" ? "base-mainnet" : "bnb-mainnet";
-  const url = `https://${host}.g.alchemy.com/v2/${encodeURIComponent(key)}`;
-  try {
-    const [rFrom, rTo] = await Promise.all([
-      fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "alchemy_getAssetTransfers",
-          params: [
-            {
-              fromAddress: walletRow.address,
-              category: ["external", "erc20"],
-              maxCount: "0x100",
-              order: "desc",
-              withMetadata: true,
-            },
-          ],
-        }),
-      }),
-      fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 2,
-          method: "alchemy_getAssetTransfers",
-          params: [
-            {
-              toAddress: walletRow.address,
-              category: ["external", "erc20"],
-              maxCount: "0x100",
-              order: "desc",
-              withMetadata: true,
-            },
-          ],
-        }),
-      }),
-    ]);
-    if (!rFrom.ok || !rTo.ok) return { trades: [], cursor: walletRow.last_cursor, backfilled: 1 };
-    const [jFrom, jTo] = await Promise.all([rFrom.json(), rTo.json()]);
-    const all = [...(jFrom.result?.transfers || []), ...(jTo.result?.transfers || [])];
-    const trades = parseAlchemyTransfers(all, walletRow.chain, walletRow.address, px);
-    return { trades, cursor: all[0]?.blockNum || walletRow.last_cursor, backfilled: 1 };
-  } catch {
-    return { trades: [], cursor: walletRow.last_cursor, backfilled: 1 };
+  const a = await alchemyTransfers(walletRow.chain, walletRow.address, env);
+  if (a && a.transfers) {
+    const trades = parseAlchemyTransfers(a.transfers, walletRow.chain, walletRow.address, px);
+    return { trades, cursor: a.transfers[0]?.blockNum || walletRow.last_cursor, backfilled: 1 };
   }
+  if (walletRow.chain === "bnb") {
+    try {
+      return await fetchBnbWalletArchive(walletRow, px);
+    } catch {
+      return { trades: [], cursor: walletRow.last_cursor, backfilled: walletRow.backfilled_to };
+    }
+  }
+  return { trades: [], cursor: walletRow.last_cursor, backfilled: 1 };
 }

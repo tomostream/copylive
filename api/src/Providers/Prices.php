@@ -79,13 +79,8 @@ final class Prices
       $add = function ($r) use (&$all, &$ok, &$bad) { $all = array_merge($all, $r['trades']); if (!empty($r['error'])) $bad++; else $ok++; };
       foreach (array_slice($s['wallets']['solana'], 0, 3) as $w) { $has = true; $r = Helius::solTrades($w); $add($r); $unsigned += (int)($r['unsigned'] ?? 0); }
       foreach ($s['wallets']['evm'] as $wi => $w) foreach (['base', 'bnb'] as $c) {
-        if ($wi >= 2 && !($c === 'bnb' && Streamers::isGmgn($s))) continue;
+        if ($wi >= 4) continue;
         $has = true;
-        if ($c === 'bnb' && !Streamers::isGmgn($s) && Cache::get('alchoff:bnb', 3600) !== null) {
-          $r = Cache::get('evm:bnb:' . strtolower($w), 900);
-          if ($r !== null && empty($r['error'])) $add($r);
-          continue;
-        }
         $r = Evm::trades($c, $w);
         if ($c === 'bnb' && ($r['provider'] ?? '') === 'skipped') continue;
         $add($r);
@@ -287,7 +282,7 @@ final class Prices
       $sources = [];
       if ($s['wallets']['solana']) foreach (array_slice($s['wallets']['solana'], 0, 3) as $w) $sources[] = ['solana', $w];
       foreach ($s['wallets']['evm'] as $wi => $w) foreach (['base','bnb'] as $c) {
-        if ($wi < 2 || ($c === 'bnb' && Streamers::isGmgn($s))) $sources[] = [$c, $w];
+        if ($wi < 4) $sources[] = [$c, $w];
       }
       if (!$sources) return ['trades' => [], 'wallets' => [], 'reason' => 'no_wallet', 'chain' => $chain];
       $order = array_merge(
@@ -318,7 +313,6 @@ final class Prices
         foreach ($order as $src) {
           if ($src[0] === $chain) continue;
           if (count($buys($other)) >= 3 && count($selectedBuys) === 0) break;
-          if ($src[0] === 'bnb' && Cache::get('alchoff:bnb', 3600) !== null && Cache::get('evm:bnb:' . strtolower($src[1]), 900) === null) continue;
           $other = self::mergeTrades($other, $gather($src));
         }
       }

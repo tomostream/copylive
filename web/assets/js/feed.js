@@ -255,10 +255,23 @@ export function renderFeed(j) {
   const live = [],
     recent = [];
   state.trades.forEach((t, i) => (t._live ? live : recent).push(row(t, i)));
+  const quiet = noStreamTradesNote(s);
   $("feedList").innerHTML =
     (live.length ? '<div class="feed-section">Live</div>' + live.join("") : "") +
-    (recent.length ? '<div class="feed-section">Recent activity</div>' + recent.join("") : "");
+    (recent.length || quiet ? '<div class="feed-section">Recent activity</div>' + quiet + recent.join("") : "");
   state.trades.forEach((t) => {
     t._new = false;
   });
+}
+
+// Live streamers with no trades from their public wallets since the stream began get a quiet note.
+function noStreamTradesNote(s) {
+  if (!s || !s.live || !state.trades.length) return "";
+  const now = Math.floor(Date.now() / 1000);
+  const start =
+    Number(s.startedAt) || (s.liveChannel && s.liveChannel.platform === "twitch" ? Number(s.lastLive) || 0 : 0);
+  const since = start && start < now ? start : now - 6 * 3600;
+  const newest = Math.max(...state.trades.map((t) => Number(t.time) || 0));
+  if (newest >= since) return "";
+  return '<div class="feed-quiet">No onchain trades from public wallets this stream yet</div>';
 }

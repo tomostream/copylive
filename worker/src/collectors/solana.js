@@ -9,7 +9,6 @@ export function parseHeliusSwaps(txs, wallet, px) {
   if (!Array.isArray(txs)) return trades;
   for (const t of txs) {
     if (t.type !== "SWAP" || t.transactionError) continue;
-    if (t.feePayer !== wallet) continue;
     const delta = {};
     let native = 0;
     let involved = true;
@@ -40,6 +39,8 @@ export function parseHeliusSwaps(txs, wallet, px) {
       else if (v < 0) outs[m] = -v;
     }
     if (!Object.keys(ins).length || !Object.keys(outs).length) continue;
+    // Gasless swaps paid by a relayer still count when the wallet's own balances changed.
+    if (t.feePayer !== wallet && !Object.values(delta).some((v) => v)) continue;
 
     const nonQuoteIn = Object.entries(ins).filter(([m]) => !QUOTES_SOL[m]);
     const nonQuoteOut = Object.entries(outs).filter(([m]) => !QUOTES_SOL[m]);
@@ -56,6 +57,15 @@ export function parseHeliusSwaps(txs, wallet, px) {
       side = "sell";
       [mint, amt] = nonQuoteOut[0];
       [qMint, qAmt] = Object.entries(ins)[0];
+    } else if (nonQuoteIn.length && nonQuoteOut.length) {
+      side = "swap";
+      [mint, amt] = nonQuoteIn[0];
+      [qMint, qAmt] = nonQuoteOut[0];
+    } else if (!nonQuoteIn.length && !nonQuoteOut.length) {
+      // Quote-to-quote swap (e.g. SOL <-> USDC).
+      side = "swap";
+      [mint, amt] = Object.entries(ins)[0];
+      [qMint, qAmt] = Object.entries(outs)[0];
     } else {
       continue;
     }
@@ -84,12 +94,44 @@ export async function fetchSolanaWallet(walletRow, env, px) {
   const isBackfill = !walletRow.backfilled_to && walletRow.last_cursor;
   if (isBackfill) params.set("before", walletRow.last_cursor);
   const url = `https://api.helius.xyz/v0/addresses/${encodeURIComponent(walletRow.address)}/transactions?${params.toString()}`;
-  const r = await fetch(url, { headers: { Accept: "application/json" } });
-  const text = await r.text();
   let txs = null;
-  try {
-    txs = JSON.parse(text);
-  } catch {}
+  let pages = 0;
+  let nextUrl = url;
+  const merged = [];
+  // Spam-flooded wallets: Helius answers 404 "Failed to find events within the search period" with a
+  // before-signature hint. Follow it (max 15 pages) until swaps are found.
+  while (pages < 15) {
+    pages++;
+    const r = await fetch(nextUrl, { headers: { Accept: "application/json" } });
+    const text = await r.text();
+    let j = null;
+    try {
+      j = JSON.parse(text);
+    } catch {}
+    const base =
+      "https://api.helius.xyz/v0/addresses/" +
+      encodeURIComponent(walletRow.address) +
+      "/transactions?api-key=" +
+      encodeURIComponent(env.HELIUS_API_KEY) +
+      "&limit=100&type=SWAP&before=";
+    if (Array.isArray(j)) {
+      txs = j;
+      merged.push(...j);
+      if (j.length === 0 || merged.length >= 20) break;
+      const oldest = Number(j[j.length - 1]?.timestamp || 0);
+      if (oldest && oldest < Math.floor(Date.now() / 1000) - 7 * 86400) break;
+      const last = j[j.length - 1]?.signature;
+      if (!last) break;
+      nextUrl = base + encodeURIComponent(last);
+      continue;
+    }
+    txs = j;
+    const errStr = typeof j?.error === "string" ? j.error : "";
+    const m = errStr.match(/before-signature.*?([1-9A-HJ-NP-Za-km-z]{64,90})/);
+    if (!m) break;
+    nextUrl = base + encodeURIComponent(m[1]);
+  }
+  if (merged.length) txs = merged;
   if (!Array.isArray(txs)) {
     const errStr = typeof txs?.error === "string" ? txs.error : "";
     const m = errStr.match(/before-signature.*?([1-9A-HJ-NP-Za-km-z]{64,90})/);

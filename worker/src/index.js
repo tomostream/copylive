@@ -74,7 +74,7 @@ export default {
     ctx.waitUntil(
       (async () => {
         await collectLiveStatus(env);
-        await collectTradesBatch(env, { batchSize: 12 });
+        await collectTradesBatch(env, { batchSize: 24 });
       })()
     );
   },

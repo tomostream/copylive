@@ -82,7 +82,7 @@ final class TradesController
             if ($chain === 'bnb') {
                 Evm::bnbPrepare($s);
             }
-            $tracked = $chain === 'bnb' && Streamers::isGmgn($s) ? $ws : array_slice($ws, 0, 2);
+            $tracked = array_slice($ws, 0, 4);
             foreach ($tracked as $w) {
                 $r = Evm::trades($chain, $w);
                 $all = array_merge($all, $r['trades']);

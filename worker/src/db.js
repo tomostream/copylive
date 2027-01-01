@@ -101,7 +101,7 @@ export async function recomputePnlDaily(env, streamerId) {
   }
 }
 
-export async function collectTradesBatch(env, { batchSize = 12, onlyStreamer = null } = {}) {
+export async function collectTradesBatch(env, { batchSize = 24, onlyStreamer = null } = {}) {
   const now = Math.floor(Date.now() / 1000);
   const px = await getPrices(env);
 
@@ -121,7 +121,7 @@ export async function collectTradesBatch(env, { batchSize = 12, onlyStreamer = n
        JOIN streamers s ON s.id = w.streamer_id
        WHERE s.active = 1
        ORDER BY (CASE WHEN w.backfilled_to = 0 THEN 0 ELSE 1 END) ASC,
-                (CASE WHEN s.is_live = 1 AND w.last_polled_at < ? THEN 0 ELSE 1 END) ASC,
+                (CASE WHEN (s.is_live = 1 OR s.platform = 'spark') AND w.last_polled_at < ? THEN 0 ELSE 1 END) ASC,
                 w.last_polled_at ASC
        LIMIT ?`
     )

@@ -119,6 +119,40 @@ export async function collectLiveStatus(env) {
     );
   }
 
+  // Spark: the homepage embeds each room with its uid and live flag.
+  const sparkIds = [...channelToStreamer.keys()].filter((k) => k.startsWith("spark:")).map((k) => k.slice(6));
+  if (sparkIds.length) {
+    try {
+      const r = await fetch("https://tryspark.live/", {
+        headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0 (CopyLive)" },
+      });
+      if (r.ok) {
+        const html = (await r.text()).replace(/\\"/g, '"');
+        for (const id of sparkIds) {
+          const at = html.indexOf('"uid":"' + id + '"');
+          if (at < 0) continue;
+          const seg = html.slice(at, at + 3000);
+          const live = /"liveStatus":true/.test(seg) || /"live":true/.test(seg);
+          const info = channelToStreamer.get("spark:" + id);
+          if (!info) continue;
+          const viewers = /"viewer":(\d+)/.exec(seg);
+          liveByStreamer.set(info.streamerId, {
+            isLive: live,
+            platform: "spark",
+            channel: id,
+            viewers: viewers ? Number(viewers[1]) : null,
+            title: null,
+            avatar: null,
+            startedAt: live ? now : null,
+            lastLive: live ? now : null,
+          });
+        }
+      }
+    } catch {
+      // keep previous status
+    }
+  }
+
   // Apply status updates + stream_sessions tracking
   const stmts = [];
   for (const [sid, st] of liveByStreamer.entries()) {

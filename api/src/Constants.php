@@ -25,3 +25,4 @@ const CL_EVM = [
 ];
 
 const CL_BNB_ARCHIVE = 'https://bsc-mainnet.public.blastapi.io';
+const CL_BNB_ARCHIVES = ['https://bsc-mainnet.public.blastapi.io', 'https://bsc-mainnet.gateway.tatum.io', 'https://bsc.meowrpc.com'];

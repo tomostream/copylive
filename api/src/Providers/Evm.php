@@ -13,24 +13,39 @@ final class Evm
 {
     public static function transfersAlchemy(string $chain, string $wallet): ?array {
       $keys = Config::keys()['alchemy_keys']; if (!$keys) return null;
-      if (Cache::get('alchoff:' . $chain, 3600) !== null) return null; // network not enabled on our apps
-      $try = $chain === 'bnb' ? array_slice($keys, 0, 1) : $keys;
-      foreach ($try as $key) {
-        $r = self::transfersAlchemyKey($chain, $wallet, $key);
+      // "Network not enabled" is cached briefly so the feed switches to Alchemy by itself once it is enabled.
+      if (Cache::get('alchoff2:' . $chain, 600) !== null) return null;
+      $n = count($keys);
+      $rot = Cache::get('alchrot:' . $chain, 86400);
+      $start = is_array($rot) ? (int)($rot['i'] ?? 0) % $n : 0;
+      Cache::set('alchrot:' . $chain, ['i' => ($start + 1) % $n]);
+      $disabled = 0;
+      for ($i = 0; $i < $n; $i++) {
+        $key = $keys[($start + $i) % $n];
+        [$r, $state] = self::transfersAlchemyKey($chain, $wallet, $key);
         if ($r !== null) return $r;
+        if ($state === 'disabled') $disabled++;
       }
-      if ($chain === 'bnb') Cache::set('alchoff:' . $chain, ['off' => true]);
+      if ($disabled === $n) Cache::set('alchoff2:' . $chain, ['off' => true]);
       return null;
     }
-    public static function transfersAlchemyKey(string $chain, string $wallet, string $key): ?array {
+    /** @return array{0: ?array, 1: string} transfers (null on failure) and state: ok | disabled | error */
+    public static function transfersAlchemyKey(string $chain, string $wallet, string $key): array {
       $url = 'https://' . CL_EVM[$chain]['alchemy'] . '.g.alchemy.com/v2/' . $key;
       $all = [];
       foreach (['fromAddress', 'toAddress'] as $dir) {
-        $res = Http::rpc($url, 'alchemy_getAssetTransfers', [[$dir => $wallet, 'category' => ['external', 'erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true]]);
-        if ($res === null) return null;
-        foreach ($res['transfers'] ?? [] as $tr) $all[] = $tr;
+        $body = Http::request($url, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'alchemy_getAssetTransfers', 'params' => [[$dir => $wallet, 'category' => ['external', 'erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true]]], [], 12, true);
+        if ($body === null) return [null, 'error'];
+        $j = json_decode($body, true);
+        if (!is_array($j)) return [null, 'error'];
+        if (isset($j['error']) || !isset($j['result'])) {
+          $msg = strtolower((string)($j['error']['message'] ?? ''));
+          $disabled = str_contains($msg, 'not enabled') || str_contains($msg, 'not supported') || str_contains($msg, 'unauthorized');
+          return [null, $disabled ? 'disabled' : 'error'];
+        }
+        foreach ($j['result']['transfers'] ?? [] as $tr) $all[] = $tr;
       }
-      return $all;
+      return [$all, 'ok'];
     }
     public static function tradesFromTransfers(string $chain, string $wallet, array $transfers): array {
       $w = strtolower($wallet); $byTx = [];
@@ -123,6 +138,18 @@ final class Evm
       $v = 0.0; foreach (str_split($hex) as $c) $v = $v * 16 + hexdec($c); return $v;
     }
 
+    /** Archive RPC with a fallback: public endpoints rate-limit, so remember a working one briefly. */
+    public static function bnbArchiveUrl(): string {
+      $pick = Cache::get('bnb-archive-rpc', 300);
+      if (is_array($pick) && !empty($pick['url'])) return (string)$pick['url'];
+      foreach (CL_BNB_ARCHIVES as $url) {
+        $body = Http::request($url, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'eth_blockNumber', 'params' => []], [], 6);
+        $j = $body ? json_decode($body, true) : null;
+        if (is_array($j) && isset($j['result'])) { Cache::set('bnb-archive-rpc', ['url' => $url]); return $url; }
+      }
+      return CL_BNB_ARCHIVE;
+    }
+
     public static function bnbArchiveBatch(array $calls, float $deadline): array {
       if (!$calls) return [];
       $calls = array_values($calls);
@@ -132,25 +159,42 @@ final class Evm
       foreach ($chunks as $ci => $chunk) {
         $batch = [];
         foreach ($chunk as $i => $c) $batch[] = ['jsonrpc'=>'2.0','id'=>$i,'method'=>$c[0],'params'=>$c[1]];
-        $reqs[$ci] = ['url'=>CL_BNB_ARCHIVE,'post'=>$batch];
+        $reqs[$ci] = ['url'=>self::bnbArchiveUrl(),'post'=>$batch,'calls'=>$chunk];
       }
       $out = array_fill(0,count($calls),null);
       foreach (array_chunk($reqs, 12, true) as $part) {
         for ($attempt=0; $attempt<2 && $part; $attempt++) {
-          if (microtime(true)>$deadline) throw new RuntimeException('BNB lookup timed out');
+          if (microtime(true)>$deadline) throw new \RuntimeException('BNB lookup timed out');
           $bodies = Http::multi($part,8);
           $retry = [];
           foreach ($part as $ci=>$req) {
             $j = isset($bodies[$ci]) ? json_decode((string)$bodies[$ci],true) : null;
             $valid = is_array($j) && count($j)===count($req['post']);
             if ($valid) foreach ($j as $r) if (!is_array($r) || !array_key_exists('id',$r) || isset($r['error'])) { $valid=false; break; }
+            if (!$valid && !empty($req['calls'])) {
+              // Provider rejected the batch (e.g. batch requires a paid plan): retry call by call.
+              $single = self::bnbArchiveSingles((string)$req['url'], $req['calls']);
+              if ($single !== null) { foreach ($single as $id=>$v) $out[(int)$id] = $v; continue; }
+            }
             if (!$valid) { $retry[$ci]=$req; continue; }
             foreach ($j as $r) $out[(int)$r['id']] = $r['result'] ?? null;
           }
           $part=$retry;
           if ($part) usleep(300000);
         }
-        if ($part) throw new RuntimeException('BNB RPC unavailable');
+        if ($part) throw new \RuntimeException('BNB RPC unavailable');
+      }
+      return $out;
+    }
+
+    public static function bnbArchiveSingles(string $url, array $calls): ?array {
+      $reqs=[];
+      foreach ($calls as $i=>$c) $reqs[$i]=['url'=>$url,'post'=>['jsonrpc'=>'2.0','id'=>$i,'method'=>$c[0],'params'=>$c[1]]];
+      $out=[];
+      foreach (Http::multi($reqs,8) as $i=>$body) {
+        $j=$body ? json_decode((string)$body,true) : null;
+        if (!is_array($j) || isset($j['error']) || !array_key_exists('result',$j)) return null;
+        $out[$i]=$j['result'];
       }
       return $out;
     }
@@ -178,7 +222,7 @@ final class Evm
       $wallets=array_values(array_unique(array_map('strtolower',$wallets)));
       $need=[];
       foreach ($wallets as $w) {
-        $c=Cache::get('bnb-archive1:'.$w,120);
+        $c=Cache::get('bnb-archive1:'.$w,12);
         if ($c===null && empty($GLOBALS['cl_bnb_failed'][$w]) && Cache::get('bnb-fail:'.$w,30)===null) $need[]=$w;
       }
       if (!$need) return;
@@ -200,7 +244,7 @@ final class Evm
         $vals=self::bnbArchiveBatch($calls,$deadline);
         $current=[]; $hist=[]; $changed=[];
         foreach ($active as $i=>$w) {
-          if ($vals[$i]===null) throw new RuntimeException('BNB nonce unavailable');
+          if ($vals[$i]===null) throw new \RuntimeException('BNB nonce unavailable');
           $current[$w]=(int)hexdec($vals[$i]);
           $hist[$w]=[$head=>$current[$w]];
           if (isset($prev[$w]['nonce']) && $prev[$w]['nonce']===$current[$w]) {
@@ -263,7 +307,7 @@ final class Evm
           if (!$calls) break;
           $vals=self::bnbArchiveBatch($calls,$deadline);
           foreach ($keys as $i=>[$w,$b]) {
-            if ($vals[$i]===null) throw new RuntimeException('BNB historical nonce unavailable');
+            if ($vals[$i]===null) throw new \RuntimeException('BNB historical nonce unavailable');
             $hist[$w][$b]=(int)hexdec($vals[$i]);
           }
           $sorted=[];
@@ -279,7 +323,7 @@ final class Evm
           }
           unset($s);
         }
-        foreach ($search as $s) if ($s['hi']-$s['lo']>1) throw new RuntimeException('BNB search incomplete');
+        foreach ($search as $s) if ($s['hi']-$s['lo']>1) throw new \RuntimeException('BNB search incomplete');
 
         $blocks=array_values(array_unique(array_column($search,'hi')));
         $calls=[];
@@ -289,7 +333,7 @@ final class Evm
         $found=[];
         foreach ($search as $s) {
           $b=$bm[$s['hi']] ?? null;
-          if (!$b) throw new RuntimeException('BNB block unavailable');
+          if (!$b) throw new \RuntimeException('BNB block unavailable');
           foreach ($b['transactions'] as $tx) {
             if (strtolower($tx['from'] ?? '')===$s['w'] && (int)hexdec($tx['nonce'])===$s['target']-1) {
               $found[]=['w'=>$s['w'],'tx'=>$tx,'time'=>(int)hexdec($b['timestamp'])];
@@ -305,7 +349,7 @@ final class Evm
         $tokens=[]; $parsed=[];
         foreach ($found as $i=>$f) {
           $rc=$receipts[$i] ?? null;
-          if (!$rc) throw new RuntimeException('BNB receipt unavailable');
+          if (!$rc) throw new \RuntimeException('BNB receipt unavailable');
           if (($rc['status'] ?? '')!=='0x1') continue;
           $legs=[]; $router=null;
           foreach ($rc['logs'] ?? [] as $l) {
@@ -337,7 +381,7 @@ final class Evm
         // Metadata calls may revert for unusual tokens; use public fallback below if needed.
         try {
           $vals=$calls ? self::bnbArchiveBatch($calls,microtime(true)+8) : [];
-        } catch (Throwable $e) { $vals=[]; }
+        } catch (\Throwable $e) { $vals=[]; }
         foreach ($keys as $i=>[$token,$field]) {
           if ($field==='dec') {
             $v=$vals[$i] ?? null;
@@ -404,7 +448,7 @@ final class Evm
           Cache::set('bnb-archive1:'.$w,$res);
           Cache::set('evm:bnb:'.$w,$res);
         }
-      } catch (Throwable $e) {
+      } catch (\Throwable $e) {
         foreach ($active as $w) $GLOBALS['cl_bnb_failed'][$w]=true;
         foreach ($active as $w) Cache::set('bnb-fail:'.$w,['at'=>time()]);
         error_log('CopyLive BNB: '.$e->getMessage());
@@ -414,22 +458,31 @@ final class Evm
     }
 
     public static function trades(string $chain, string $wallet): array {
-      if ($chain === 'bnb' && !empty($GLOBALS['cl_bnb_wallets'][strtolower($wallet)])) {
+      if ($chain === 'bnb') {
         $w = strtolower($wallet);
+        // Alchemy BNB first (once enabled on the app); otherwise public archive RPC via nonce lookup.
+        $trs = self::transfersAlchemy('bnb', $wallet);
+        if ($trs !== null) {
+          $ck = 'evm:bnb:' . $w;
+          $c = Cache::get($ck, 12);
+          if ($c !== null && ($c['provider'] ?? '') === 'alchemy') return $c;
+          $res = ['trades' => array_slice(self::tradesFromTransfers('bnb', $wallet, $trs), 0, 500), 'provider' => 'alchemy'];
+          Cache::set($ck, $res);
+          return $res;
+        }
         self::bnbPrefetch([$w]);
         $cached = Cache::get('bnb-archive1:' . $w, 30 * 86400);
         if ($cached !== null) return $cached;
+        $t = self::bnbLogs($wallet);
+        if ($t !== null) return ['trades' => array_slice($t, 0, 30), 'provider' => 'bnb-rpc'];
         return ['trades' => [], 'provider' => 'skipped', 'error' => 'feed_unavailable'];
       }
       $ck = 'evm:' . $chain . ':' . strtolower($wallet);
-      $c = Cache::get($ck, $chain === 'bnb' ? 900 : 120); if ($c !== null && (empty($c['error']) || ($c['provider'] ?? '') !== 'skipped')) {
-        if (empty($c['error'])) return $c;
-      }
+      $c = Cache::get($ck, 12); if ($c !== null && empty($c['error'])) return $c;
       $trs = self::transfersAlchemy($chain, $wallet);
       if ($trs !== null) $res = ['trades' => array_slice(self::tradesFromTransfers($chain, $wallet, $trs), 0, 500), 'provider' => 'alchemy'];
-      elseif ($chain === 'bnb' && !empty($GLOBALS['cl_fast'])) { $res = ['trades' => [], 'provider' => 'skipped', 'error' => 'feed_unavailable']; }
-      elseif ($chain === 'bnb') { $t = self::bnbLogs($wallet); $res = ['trades' => array_slice($t ?? [], 0, 30), 'provider' => 'bnb-rpc']; if ($t === null) $res['error'] = 'feed_unavailable'; }
       else $res = ['trades' => [], 'error' => 'feed_unavailable'];
+      if ($trs === null && $c !== null) return $c;
       Cache::set($ck, $res);
       return $res;
     }
@@ -438,9 +491,7 @@ final class Evm
     // ---------- aggregate: 24h PnL per streamer + trending tokens (cached) ----------
 
     public static function bnbPrepare(array $s): void {
-      if (!Streamers::isGmgn($s)) return;
-      foreach ($s['wallets']['evm'] as $w) $GLOBALS['cl_bnb_wallets'][strtolower($w)] = true;
-      foreach (array_chunk($s['wallets']['evm'], 3) as $chunk) self::bnbPrefetch($chunk);
+      // Kept for callers; BNB lookups now pick their source inside trades().
     }
 
 }

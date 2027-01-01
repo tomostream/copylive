@@ -7302,3 +7302,13 @@ html body .feed .t-sub.t-trade-sub {
   text-overflow: ellipsis;
   white-space: pre;
 }
+
+.feed-quiet {
+  margin: 2px 12px 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
