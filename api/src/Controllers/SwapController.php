@@ -15,9 +15,12 @@ final class SwapController
         try {
             echo json_encode(Swap::handle());
         } catch (Throwable $e) {
+            if (!($e instanceof RuntimeException)) {
+                error_log('CopyLive swap: ' . get_class($e) . ' in ' . basename($e->getFile()) . ':' . $e->getLine());
+            }
             http_response_code(400);
             echo json_encode([
-                'error' => $e instanceof RuntimeException ? $e->getMessage() : 'Swap request failed',
+                'error' => $e instanceof RuntimeException ? $e->getMessage() : 'We could not complete this swap request. Please try again.',
             ]);
         }
     }

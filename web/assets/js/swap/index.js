@@ -134,21 +134,77 @@ export function swapNum(v) {
   if (Math.abs(n) >= 1000) return fmtNum(n);
   return n.toLocaleString("en-US", { maximumSignificantDigits: 6 });
 }
+const SW_QUOTE_ERROR = "We couldn't load a quote right now. Please try again.";
+const SW_NO_ROUTE = "There isn't enough liquidity to trade this token here right now.";
+const SW_CURVE = "This token is still on its launchpad bonding curve";
+
+function swFriendlyError(error, transaction = false) {
+  const msg = String((error && typeof error === "object" ? error.message : error) || "");
+  const allowed = new Set([
+    "Enter a valid amount",
+    "Too many decimal places",
+    "Enter an amount",
+    "Slippage must be between 0.01% and 50%",
+    "Token details are still loading",
+    SW_QUOTE_ERROR,
+    SW_NO_ROUTE,
+    SW_CURVE,
+    "We could not prepare this swap. Please try again.",
+    "Connected wallet changed. Reconnect your wallet.",
+    "Solana rejected the transaction. No successful swap was recorded.",
+    "Transaction is still pending. Check the transaction link before trying again.",
+    "Could not check token approval",
+    "Swap simulation failed. Refresh the quote or check your balance.",
+    "Transaction reverted on chain",
+    "Transaction failed on Solana",
+  ]);
+  if (allowed.has(msg) || /^Switch to .+ to continue$/.test(msg) || / does not support transaction signing$/.test(msg))
+    return msg;
+  if (/^(No liquidity|No Jupiter route|No route available|Could not find any route)/i.test(msg)) return SW_NO_ROUTE;
+  if (transaction) return "We couldn't complete this swap. Please refresh the quote and try again.";
+  return SW_QUOTE_ERROR;
+}
+
 export async function swApi(op, data) {
-  const r = await fetch(C.api + "?action=swap", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ op, ...data }),
-    cache: "no-store",
-  });
-  let j;
-  try {
-    j = await r.json();
-  } catch (e) {
-    throw new Error("Swap service unavailable");
+  const readOnly =
+    op === "market" ||
+    op === "quote" ||
+    (op === "rpc" && Array.isArray(data.calls) && data.calls.every((c) => c.method !== "sendTransaction"));
+  for (let attempt = 0; ; attempt++) {
+    let r;
+    try {
+      r = await fetch(C.api + "?action=swap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ op, ...data }),
+        cache: "no-store",
+      });
+    } catch (e) {
+      if (readOnly && attempt === 0) {
+        await sleep(350 + Math.random() * 150);
+        continue;
+      }
+      throw new Error(SW_QUOTE_ERROR);
+    }
+    if (readOnly && attempt === 0 && [408, 429, 500, 502, 503, 504].includes(r.status)) {
+      await sleep(350 + Math.random() * 150);
+      continue;
+    }
+    let j;
+    try {
+      j = await r.json();
+    } catch (e) {
+      throw new Error(SW_QUOTE_ERROR);
+    }
+    if (!j || !r.ok || j.error) {
+      const message = j && typeof j.error === "string" ? j.error : "";
+      if (/^(No liquidity|No Jupiter route|No route available|Could not find any route)/i.test(message))
+        throw new Error(SW_NO_ROUTE);
+      if (op === "build") throw new Error("We could not prepare this swap. Please try again.");
+      throw new Error(SW_QUOTE_ERROR);
+    }
+    return j;
   }
-  if (!r.ok || j.error) throw new Error(j.error || "Swap service unavailable");
-  return j;
 }
 export const evCall = (to, data) => ({ method: "eth_call", params: [{ to, data }, "latest"] });
 export async function swRpc(chain, calls) {
@@ -250,8 +306,11 @@ export function swOpen(t, side = "buy", explicit = true) {
   } else {
     SW.token = { ...SW.token, ...t };
     swBuild();
-    swLoadBalances();
-    swSchedule(0);
+    if (SW.decimals == null) swLoadToken();
+    else {
+      swLoadBalances();
+      swSchedule(0);
+    }
   }
   if (explicit) {
     SW.explicitSelection = true;
@@ -470,6 +529,83 @@ export function swInputAmount() {
   if (SW.token.chain !== "solana" && SW.side === "buy" && a <= 0n) throw new Error("Enter an amount");
   return a;
 }
+function swNoticeStyles() {
+  if (document.getElementById("sw-notice-styles")) return;
+  const style = document.createElement("style");
+  style.id = "sw-notice-styles";
+  style.textContent = [
+    "html body #tradePanel .sw-error.sw-notice {",
+    "  display: flex;",
+    "  align-items: center;",
+    "  justify-content: space-between;",
+    "  gap: 12px;",
+    "  box-sizing: border-box;",
+    "  width: 100%;",
+    "  padding: 10px 12px;",
+    "  border: 1px solid var(--line, #222831);",
+    "  border-radius: 8px;",
+    "  background: var(--panel-2, #14181e);",
+    "  color: var(--text, #e9edf2);",
+    '  font-family: "Geist", var(--font, sans-serif);',
+    "  font-size: 13px;",
+    "  line-height: 1.45;",
+    "  text-align: left;",
+    "}",
+    "html body #tradePanel .sw-notice > span { min-width: 0; overflow-wrap: anywhere; }",
+    "html body #tradePanel .sw-error.sw-notice.sw-launchpad {",
+    "  flex-direction: column;",
+    "  align-items: stretch;",
+    "  gap: 4px;",
+    "  padding: 12px;",
+    "}",
+    "html body #tradePanel .sw-notice-title { font-weight: 500; }",
+    "html body #tradePanel .sw-notice-detail { color: var(--muted, #8b95a3); }",
+    "html body #tradePanel .sw-notice-actions {",
+    "  display: flex;",
+    "  align-items: center;",
+    "  gap: 8px;",
+    "  margin-top: 8px;",
+    "}",
+    "html body #tradePanel .sw-notice .sw-retry,",
+    "html body #tradePanel .sw-notice .sw-launch-link {",
+    "  display: inline-flex;",
+    "  align-items: center;",
+    "  justify-content: center;",
+    "  gap: 4px;",
+    "  flex: none;",
+    "  box-sizing: border-box;",
+    "  height: 32px;",
+    "  min-height: 32px;",
+    "  padding: 0 12px;",
+    "  border: 1px solid var(--line-2, #303844);",
+    "  border-radius: 8px;",
+    "  background: var(--panel-3, #1a1f26);",
+    "  color: var(--text, #e9edf2);",
+    '  font-family: "Geist", var(--font, sans-serif);',
+    "  font-size: 13px;",
+    "  font-weight: 500;",
+    "  line-height: 1;",
+    "  text-decoration: none;",
+    "  white-space: nowrap;",
+    "  cursor: pointer;",
+    "}",
+    "html body #tradePanel .sw-notice .sw-launch-link {",
+    "  flex: 1;",
+    "  background: var(--text, #e9edf2);",
+    "  border-color: var(--text, #e9edf2);",
+    "  color: #0f1216;",
+    "}",
+    "html body #tradePanel .sw-notice .sw-retry:hover { background: #242b35; }",
+    "html body #tradePanel .sw-notice .sw-launch-link:hover { opacity: 0.9; }",
+    "html body #tradePanel .sw-notice .sw-retry:focus-visible,",
+    "html body #tradePanel .sw-notice .sw-launch-link:focus-visible {",
+    "  outline: 2px solid var(--text, #e9edf2);",
+    "  outline-offset: 2px;",
+    "}",
+  ].join("\n");
+  document.head.appendChild(style);
+}
+
 export function swRender() {
   const p = swRoot();
   if (!p || !SW.token || !$("swAction")) return;
@@ -483,12 +619,33 @@ export function swRender() {
   const outSym = SW.side === "buy" ? tokenText(t) : swNative(t.chain);
   let html = "";
   if (SW.loading) html = swQuoteSkeleton;
-  else if (SW.error)
-    html =
-      '<div class="sw-error"><span>' +
-      esc(SW.error) +
-      '</span><button class="sw-retry" data-sw-retry>Retry</button></div>';
-  else if (q) {
+  else if (SW.error) {
+    swNoticeStyles();
+    const pad = SW.launchpad;
+    const validation = [
+      "Enter a valid amount",
+      "Too many decimal places",
+      "Enter an amount",
+      "Slippage must be between 0.01% and 50%",
+    ].includes(SW.error);
+    html = pad
+      ? '<div class="sw-error sw-notice sw-launchpad" role="status"><span class="sw-notice-title">' +
+        esc(SW_CURVE) +
+        '</span><span class="sw-notice-detail">Trade $' +
+        esc(tokenText(t)) +
+        " directly on " +
+        esc(pad.name) +
+        ' until it moves to PancakeSwap.</span><div class="sw-notice-actions"><a class="sw-launch-link" target="_blank" rel="noopener noreferrer" href="' +
+        esc(pad.url) +
+        '">Trade on ' +
+        esc(pad.name) +
+        ' <span aria-hidden="true">↗</span></a><button type="button" class="sw-retry" data-sw-retry>Retry</button></div></div>'
+      : '<div class="sw-error sw-notice" role="status"><span>' +
+        esc(swFriendlyError(SW.error)) +
+        "</span>" +
+        (validation ? "" : '<button type="button" class="sw-retry" data-sw-retry>Retry</button>') +
+        "</div>";
+  } else if (q) {
     const out = fromUnits(BigInt(q.out), q.outDecimals);
     const fmt = (v) => {
       const n = Number(v);
@@ -510,9 +667,14 @@ export function swRender() {
       ].map((l) => String(l).replace(/\bamm\b/gi, "AMM"));
       route = "Jupiter" + (labels.length ? " · " + labels.join(" → ") : "");
     } else {
-      route =
-        q.via +
-        (q.route ? " · " + (q.route.indexOf(" · ") >= 0 ? q.route.slice(q.route.indexOf(" · ") + 3) : q.route) : "");
+      if (q.via === "KyberSwap" && q.route) {
+        const legs = q.route.split(" · ").slice(1).join(" · ").split(" → ").filter(Boolean);
+        const venue = legs.find((l) => l === "Flap" || l === "Four.meme") || legs[legs.length - 1];
+        route = "KyberSwap" + (venue && venue !== "KyberSwap" ? " · " + venue : "");
+      } else
+        route =
+          q.via +
+          (q.route ? " · " + (q.route.indexOf(" · ") >= 0 ? q.route.slice(q.route.indexOf(" · ") + 3) : q.route) : "");
     }
     const severity =
       q.impact == null ? "" : q.impact < 1 ? "sw-impact-low" : q.impact < 5 ? "sw-impact-mid" : "sw-impact-high";
@@ -560,7 +722,17 @@ export function swRender() {
   });
   const res = $("swResult");
   res.hidden = !SW.result;
-  if (SW.result)
+  if (SW.result && SW.result.error) swNoticeStyles();
+  if (SW.result && SW.result.error)
+    res.innerHTML =
+      '<div class="sw-error sw-notice" role="status"><span>' +
+      esc(SW.result.friendly ? SW.result.text : swFriendlyError(SW.result.text, true)) +
+      "</span>" +
+      (SW.result.tx
+        ? '<a target="_blank" rel="noopener" href="' + esc(txLink(SW.result.chain, SW.result.tx)) + '">View tx</a>'
+        : '<button type="button" class="sw-retry" data-sw-retry>Retry</button>') +
+      "</div>";
+  else if (SW.result)
     res.innerHTML =
       '<span class="' +
       (SW.result.error ? "pnl-down" : "pnl-up") +
@@ -578,7 +750,15 @@ export async function swLoadToken() {
   try {
     const marketP = swApi("market", { chain: t.chain, token: t.mint });
     if (t.chain === "solana") {
-      const m = await marketP;
+      let m;
+      try {
+        m = await marketP;
+      } catch (e) {
+        const r = await swRpc("solana", [{ method: "getAccountInfo", params: [t.mint, { encoding: "jsonParsed" }] }]);
+        const d = r[0]?.result?.value?.data?.parsed?.info?.decimals;
+        if (!Number.isInteger(d)) throw e;
+        m = { decimals: d, price: null, marketCap: null, pools: [] };
+      }
       if (id !== SW.tokenSeq) return;
       SW.market = m;
       if (m.decimals == null) throw new Error("Could not read this token's decimals");
@@ -595,7 +775,9 @@ export async function swLoadToken() {
             swRender();
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (id === SW.tokenSeq && $("swPrice")) $("swPrice").textContent = "—";
+        });
     }
     store.set("copylive.decimals:" + t.chain + ":" + t.mint, SW.decimals);
     if (!sameIcon()) swBuild();
@@ -604,7 +786,8 @@ export async function swLoadToken() {
     if (!(SW.quote && Date.now() - SW.quote.at < 12000)) swSchedule(0);
   } catch (e) {
     if (id !== SW.tokenSeq) return;
-    SW.error = e.message || "Could not load token";
+    SW.error = swFriendlyError(e);
+    SW.launchpad = null;
     SW.loading = false;
     $("swPrice").textContent = "—";
     swRender();
@@ -665,6 +848,7 @@ export function swSchedule(delay = 300) {
   SW.quote = null;
   SW.review = false;
   SW.error = "";
+  SW.launchpad = null;
   if (!SW.token || SW.decimals == null) {
     swRender();
     return;
@@ -693,10 +877,17 @@ export function swSchedule(delay = 300) {
       if (seq !== SW.seq) return;
       SW.quote = q;
       SW.error = "";
+      SW.launchpad = null;
     } catch (e) {
       if (seq !== SW.seq) return;
       SW.quote = null;
-      SW.error = e.message || "Quote unavailable";
+      SW.error = swFriendlyError(e);
+      SW.launchpad = e.launchpad || null;
+      if (
+        SW.launchpad &&
+        !/^https:\/\/(four\.meme\/token\/|flap\.sh\/bnb\/)0x[a-fA-F0-9]{40}$/.test(SW.launchpad.url || "")
+      )
+        SW.launchpad = { name: "Four.meme", url: "https://four.meme/token/" + SW.token.mint };
     }
     SW.loading = false;
     swRender();
@@ -794,12 +985,47 @@ export async function swGetQuote(t, side, amount, bps) {
     });
     return best;
   }
-  let best = await run(primary);
-  if (!best && candidates.some((c) => c.type === "aero")) best = await run(candidates.filter((c) => c.type === "aero"));
-  if (!best)
-    throw new Error(
-      "No liquidity found for this token on " + DEX[t.chain].name + (t.chain === "base" ? " or Aerodrome" : "")
-    );
+  let best = null;
+  let directError = null;
+  try {
+    const first = await run(primary);
+    best = first;
+    if (!best && candidates.some((c) => c.type === "aero"))
+      best = await run(candidates.filter((c) => c.type === "aero"));
+  } catch (e) {
+    directError = e;
+  }
+  if (!best) {
+    const response = await swApi("quote", {
+      chain: t.chain,
+      token: t.mint,
+      side,
+      amount: amount.toString(),
+      slippageBps: bps,
+    });
+    if (response.quote) {
+      const q = response.quote;
+      return {
+        chain: t.chain,
+        side,
+        mint: t.mint,
+        amount: amount.toString(),
+        out: String(q.out),
+        minOut: ((BigInt(q.out) * BigInt(10000 - bps)) / 10000n).toString(),
+        outDecimals,
+        impact: q.impact,
+        fee: "Pool fee",
+        route: q.route,
+        via: "KyberSwap",
+        candidate: { type: "kyber", router: q.router, quoteId: q.id },
+        bps,
+        at: Date.now(),
+      };
+    }
+    const e = new Error(response.launchpad ? SW_CURVE : directError ? SW_QUOTE_ERROR : SW_NO_ROUTE);
+    if (response.launchpad) e.launchpad = response.launchpad;
+    throw e;
+  }
   let impact = null;
   const small = amount / 100n;
   if (small > 0n) {
@@ -987,7 +1213,35 @@ export async function swAction() {
           }
         }
       }
-      const tx = swEvmTx(finalQ, w.address);
+      let tx;
+      if (finalQ.candidate.type === "kyber") {
+        const built = await swApi("build", {
+          chain: t.chain,
+          token: t.mint,
+          side,
+          amount: finalQ.amount,
+          slippageBps: finalQ.bps,
+          quoteId: finalQ.candidate.quoteId,
+          user: w.address,
+        });
+        if (String(built.to).toLowerCase() !== "0x6131b5fae19ea4f9d964eac0408e4408b66337b5")
+          throw new Error("We could not prepare this swap. Please try again.");
+        if (BigInt(built.out) < BigInt(previous.minOut)) {
+          const refreshed = await swGetQuote(t, side, BigInt(finalQ.amount), finalQ.bps);
+          SW.quote = refreshed;
+          SW.review = true;
+          SW.busy = false;
+          nt.update("The price changed. Review the new quote.", "info");
+          swRender();
+          return;
+        }
+        tx = {
+          from: w.address,
+          to: built.to,
+          data: built.data,
+          value: "0x" + BigInt(built.value).toString(16),
+        };
+      } else tx = swEvmTx(finalQ, w.address);
       const sim = (await swRpc(t.chain, [{ method: "eth_call", params: [tx, "latest"] }]))[0];
       if (sim.error) throw new Error("Swap simulation failed. Refresh the quote or check your balance.");
       progress("Confirm swap in " + w.name);
@@ -1016,10 +1270,8 @@ export async function swAction() {
   } catch (e) {
     hash = e.tx || hash;
     const msg =
-      e && (e.code === 4001 || e.code === "ACTION_REJECTED")
-        ? "Request rejected in wallet"
-        : (e && e.message) || "Swap failed";
-    SW.result = { text: msg, error: true, tx: hash, chain: t.chain };
+      e && (e.code === 4001 || e.code === "ACTION_REJECTED") ? "Request rejected in wallet" : swFriendlyError(e, true);
+    SW.result = { text: msg, error: true, friendly: true, tx: hash, chain: t.chain };
     nt.update(msg, e && e.pending ? "info" : "error", hash ? { link: txLink(t.chain, hash) } : {});
     SW.review = false;
   } finally {
@@ -1093,8 +1345,11 @@ export function swInit() {
       return;
     }
     if (e.target.closest("[data-sw-retry]")) {
+      swPreQuotes.clear();
+      if (SW.result && SW.result.error && !SW.result.tx) SW.result = null;
       if (SW.decimals == null) {
         SW.error = "";
+        SW.loading = true;
         swRender();
         swLoadToken();
       } else swSchedule(0);
