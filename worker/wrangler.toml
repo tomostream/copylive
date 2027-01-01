@@ -9,3 +9,7 @@ crons = ["*/2 * * * *"]
 binding = "DB"
 database_name = "copylive"
 database_id = "4dbf6f26-a583-4cdc-9564-40613046279c"
+
+[[services]]
+binding = "COLLECTOR"
+service = "copylive-collector"

@@ -83,5 +83,5 @@ export async function fetchEvmWallet(walletRow, env, px) {
       return { trades: [], cursor: walletRow.last_cursor, backfilled: walletRow.backfilled_to };
     }
   }
-  return { trades: [], cursor: walletRow.last_cursor, backfilled: 1 };
+  return { trades: [], cursor: walletRow.last_cursor, backfilled: walletRow.backfilled_to, failed: true };
 }

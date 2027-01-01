@@ -17,7 +17,7 @@ import {
   retryOverview,
   ovRow,
 } from "./streamers.js";
-import { feedChainsFor, renderFeedChains, loadTrades, feedSkeleton } from "./feed.js";
+import { feedChainsFor, renderFeedChains, loadTrades, feedLoading } from "./feed.js";
 import { renderTokenBar, tiShowTip } from "./tokenbar.js";
 import { SW, SW_PRE, swRememberToken, swSavedToken, swOpen, swBuild, swPreload, tradeAction } from "./swap/index.js";
 
@@ -1376,7 +1376,7 @@ export function selectStreamer(id, initial) {
       ldSet("feed", "", "");
       swBuild();
     }
-    feedSkeleton();
+    feedLoading();
     renderStageHead(s);
     renderPlayer(s);
     const chains = feedChainsFor(s);

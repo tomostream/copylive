@@ -2,8 +2,15 @@
  * CopyLive Cloudflare Worker: scheduled trade/live collector and public D1 API.
  */
 import { corsHeaders, jsonRes } from "./constants.js";
+import { handleStreamerFeed } from "./routes/feed.js";
 import { collectLiveStatus } from "./collectors/live.js";
-import { collectTradesBatch, recomputePnlDaily } from "./db.js";
+import {
+  collectAllWallets,
+  collectTradesBatch,
+  collectWalletIds,
+  internalCollectorToken,
+  recomputePnlDaily,
+} from "./db.js";
 import { handlePnlLeaderboard, handleStreamerPnl } from "./routes/pnl.js";
 import { handleStreamerTrades } from "./routes/trades.js";
 import { handleStreamerStreams } from "./routes/streams.js";
@@ -40,6 +47,11 @@ export default {
         return handleStreamerPnl(mPnl[1], url, env, req);
       }
 
+      const mFeed = path.match(/^\/api\/streamer\/([a-z0-9-]+)\/feed$/);
+      if (mFeed && req.method === "GET") {
+        return handleStreamerFeed(mFeed[1], url, env, req, ctx);
+      }
+
       const mTrades = path.match(/^\/api\/streamer\/([a-z0-9-]+)\/trades$/);
       if (mTrades && req.method === "GET") {
         return handleStreamerTrades(mTrades[1], url, env, req);
@@ -54,9 +66,22 @@ export default {
         return handleSubmission(req, env);
       }
 
+      if (path === "/api/collect-shard" && req.method === "POST") {
+        if (!env.HELIUS_API_KEY || req.headers.get("X-Collector-Token") !== (await internalCollectorToken(env))) {
+          return jsonRes({ error: "forbidden" }, req, 403);
+        }
+        const body = await req.json().catch(() => null);
+        const ids = Array.isArray(body?.ids) ? body.ids : [];
+        return jsonRes({ ok: true, ...(await collectWalletIds(env, ids)) }, req);
+      }
+
       if (path === "/api/collect" && req.method === "POST") {
+        if (url.searchParams.get("all") === "1") {
+          const out = await collectAllWallets(env, { backfillOnly: url.searchParams.get("backfill") === "1" });
+          return jsonRes({ ok: true, ...out }, req);
+        }
         const onlyStreamer = url.searchParams.get("streamer") || null;
-        const batchSize = Math.min(20, Math.max(1, parseInt(url.searchParams.get("batch") || "12", 10) || 12));
+        const batchSize = Math.min(100, Math.max(1, parseInt(url.searchParams.get("batch") || "12", 10) || 12));
         const doLive = url.searchParams.get("live") === "1";
         const out = {};
         if (doLive) out.live = await collectLiveStatus(env);
@@ -74,7 +99,7 @@ export default {
     ctx.waitUntil(
       (async () => {
         await collectLiveStatus(env);
-        await collectTradesBatch(env, { batchSize: 24 });
+        await collectAllWallets(env);
       })()
     );
   },

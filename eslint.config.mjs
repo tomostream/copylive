@@ -32,6 +32,7 @@ export default [
         URL: "readonly",
         crypto: "readonly",
         TextEncoder: "readonly",
+        AbortSignal: "readonly",
       },
     },
     rules: {

@@ -755,7 +755,7 @@ final class Prices
         $j = self::feedActivity($s, $chain);
         $body = Helius::jsonTokens($j);
         if (empty($j['error'])) {
-          Cache::set($key, ['at' => time(), 'body' => $body]);
+          Cache::set($key, ['at' => time(), 'body' => $body, 'v' => 2]);
           return $body;
         }
         $prev = Cache::get($key, 7 * 86400);

@@ -6,10 +6,10 @@ import { state } from "./state.js";
 
 export const LD = { sections: new Map(), progress: null, ovStart: 0 };
 const ldPrefix = "copylive.data.v1:";
-export function ldCacheGet(key) {
+export function ldCacheGet(key, maxAge = 7 * 86400000) {
   try {
     const v = JSON.parse(localStorage.getItem(ldPrefix + key) || "null");
-    return v && Date.now() - v.at < 7 * 86400000 ? v.data : null;
+    return v && Date.now() - v.at < maxAge ? v.data : null;
   } catch (e) {
     return null;
   }

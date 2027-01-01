@@ -923,28 +923,6 @@ svg {
   align-items: center;
   gap: 12px;
 }
-.feed-skel {
-  padding: 10px 14px;
-  display: grid;
-  grid-template-columns: 30px 1fr;
-  gap: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.feed-skel .a {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-}
-.feed-skel .b {
-  height: 12px;
-  width: 60%;
-}
-.feed-skel .c {
-  height: 10px;
-  width: 40%;
-  margin-top: 6px;
-}
-
 /* Modals */
 .modal,
 .sheet {
@@ -7313,64 +7291,42 @@ html body .feed .t-sub.t-trade-sub {
   line-height: 1.4;
 }
 
-/* Recent activity skeleton: same row layout on desktop and mobile */
-html body #feedList .feed-skeleton {
-  background: #0a0c0f;
-  border-radius: 8px;
-  overflow: hidden;
-}
-html body #feedList .feed-skel-row {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
-  background: #0a0c0f;
-}
-html body #feedList .feed-skel {
-  display: block;
-  border-radius: 8px;
-  background: linear-gradient(100deg, #171a1f 20%, #252a31 45%, #171a1f 70%);
-  background-size: 220% 100%;
-  animation: ldShimmer 1.4s ease-in-out infinite;
-}
-html body #feedList .feed-skel-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-}
-html body #feedList .feed-skel-main {
+/* Recent activity loading spinner on desktop and mobile */
+html body #feedList .feed-loading {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 220px;
+  padding: 32px 16px;
+  background: transparent;
 }
-html body #feedList .feed-skel-line {
-  height: 12px;
+html body #feedList .feed-spinner {
+  display: block;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-top-color: #c5cad3;
+  border-radius: 50%;
+  animation: feedSpinner 0.8s linear infinite;
 }
-html body #feedList .feed-skel-sub {
-  height: 10px;
+html body #feedList .feed-loading-text {
+  font-family: "Geist", var(--font, sans-serif);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #8b929e;
 }
-html body #feedList .feed-skel-actions {
-  display: flex;
-  gap: 6px;
-}
-html body #feedList .feed-skel-btn {
-  width: 44px;
-  height: 28px;
-}
-@media (max-width: 900px) {
-  html body #feedList .feed-skel-row {
-    grid-template-columns: 28px minmax(0, 1fr) auto;
-    gap: var(--sp-2);
-    padding: var(--sp-2) var(--sp-3);
+@keyframes feedSpinner {
+  to {
+    transform: rotate(360deg);
   }
-  html body #feedList .feed-skel-icon {
-    width: 28px;
-    height: 28px;
-  }
-  html body #feedList .feed-skel-actions {
-    gap: var(--sp-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #feedList .feed-spinner {
+    animation-duration: 2s;
   }
 }

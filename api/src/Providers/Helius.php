@@ -240,14 +240,49 @@ final class Helius
       $ck = 'sol3:' . $wallet;
       $c = $historyPage === null ? Cache::get($ck, !empty($GLOBALS['cl_fast']) ? 300 : 20) : null; if ($c !== null && empty($c['error'])) return $c;
       $url = 'https://api.helius.xyz/v0/addresses/' . rawurlencode($wallet) . '/transactions?api-key=' . rawurlencode($key) . '&limit=100&type=SWAP';
+      // Helius labels some routed swaps (FLASHX, pump.fun, PumpSwap) as TRANSFER or UNKNOWN.
+      // Fetch unfiltered transactions too and classify them by the wallet's balance changes.
+      $rawUrl = 'https://api.helius.xyz/v0/addresses/' . rawurlencode($wallet) . '/transactions?api-key=' . rawurlencode($key) . '&limit=100';
+      $raw = null;
       if ($historyPage !== null) $r = $historyPage['body'];
-      else if (array_key_exists($wallet, $GLOBALS['cl_pre'] ?? [])) { $r = $GLOBALS['cl_pre'][$wallet]; unset($GLOBALS['cl_pre'][$wallet]); }
-      else $r = Http::request($url, null, [], 20, true);
+      else if (array_key_exists($wallet, $GLOBALS['cl_pre'] ?? [])) {
+        $r = $GLOBALS['cl_pre'][$wallet]; unset($GLOBALS['cl_pre'][$wallet]);
+        $raw = Http::request($rawUrl, null, [], 8, true);
+      } else {
+        $both = Http::multi([
+          'swap' => ['url' => $url, 'keep404' => true],
+          'raw' => ['url' => $rawUrl],
+        ], 12);
+        $r = $both['swap'] ?? null;
+        $raw = $both['raw'] ?? null;
+        if ($r === null && $raw === null) $r = Http::request($url, null, [], 12, true);
+      }
       $txs = $r ? json_decode($r, true) : null;
       if ($historyPage === null) {
         // Spam-flooded wallets: Helius answers 404 "Failed to find events within the search period" with a
         // before-signature hint. Follow the hint (bounded pages, cached cursor) until swaps are found.
         $txs = self::solSwapPages($wallet, $key, $r, $txs);
+      }
+      $rawTxs = $raw ? json_decode($raw, true) : null;
+      $historyCursor = null;
+      if (is_array($rawTxs) && !isset($rawTxs['error']) && $rawTxs) {
+        $primary = is_array($txs) && !isset($txs['error']) ? array_values($txs) : [];
+        if ($primary) {
+          $last = $primary[count($primary) - 1];
+          $historyCursor = ['next' => $last['signature'] ?? null, 'oldest' => isset($last['timestamp']) ? (int)$last['timestamp'] : null];
+        } elseif (is_array($txs) && isset($txs['error']) && is_string($txs['error']) && preg_match('/before-signature.*?([1-9A-HJ-NP-Za-km-z]{64,90})/', $txs['error'], $hm)) {
+          $historyCursor = ['next' => $hm[1], 'oldest' => null];
+        }
+        $bySig = [];
+        foreach (array_merge($primary, $rawTxs) as $t) {
+          if (is_array($t) && !empty($t['signature']) && !isset($bySig[$t['signature']])) $bySig[$t['signature']] = $t;
+        }
+        $txs = array_values($bySig);
+        usort($txs, static fn(array $a, array $b): int => ((int)($b['timestamp'] ?? 0)) <=> ((int)($a['timestamp'] ?? 0)));
+        if ($historyCursor === null && $txs) {
+          $last = $txs[count($txs) - 1];
+          $historyCursor = ['next' => $last['signature'] ?? null, 'oldest' => (int)($last['timestamp'] ?? 0)];
+        }
       }
       if (!is_array($txs) || isset($txs['error'])) {
         // Helius returns an error object when no SWAP is found inside its search window.
@@ -259,7 +294,8 @@ final class Helius
       }
       $trades = []; $checked = 0; $notPayer = 0;
       foreach ($txs as $t) {
-        if (($t['type'] ?? '') !== 'SWAP' || !empty($t['transactionError'])) continue;
+        if (!is_array($t) || !empty($t['transactionError'])) continue;
+        if (($t['type'] ?? '') !== 'SWAP' && ($t['feePayer'] ?? '') !== $wallet) continue;
         if (($t['feePayer'] ?? '') !== $wallet) $notPayer++;
         $delta = []; $native = 0; $involved = (($t['feePayer'] ?? '') === $wallet);
         foreach ($t['accountData'] ?? [] as $a) {
@@ -298,6 +334,8 @@ final class Helius
         elseif ($nonQuoteIn && $nonQuoteOut) { $side = 'swap'; $mint = array_key_first($nonQuoteIn); $amt = $nonQuoteIn[$mint]; $qMint = array_key_first($nonQuoteOut); $qAmt = $nonQuoteOut[$qMint]; }
         elseif ($ins && $outs && !$nonQuoteIn && !$nonQuoteOut) { $side = 'swap'; $mint = array_key_first($ins); $amt = $ins[$mint]; $qMint = array_key_first($outs); $qAmt = $outs[$qMint]; }
         else continue;
+        // A mislabeled swap must exchange a token against SOL or a quote asset.
+        if (($t['type'] ?? '') !== 'SWAP' && (!in_array($side, ['buy', 'sell'], true) || !isset(CL_QUOTES_SOL[$qMint]))) continue;
         $trades[] = [
           'chain' => 'solana', 'side' => $side, 'mint' => $mint, 'amount' => $amt,
           'quoteSymbol' => CL_QUOTES_SOL[$qMint][0] ?? null, 'quoteAmount' => $qAmt, 'quoteMint' => $qMint,
@@ -318,6 +356,8 @@ final class Helius
       $lastTx = end($txs);
       $next = $lastTx && !empty($lastTx['signature']) ? $lastTx['signature'] : null;
       $oldest = $lastTx && isset($lastTx['timestamp']) ? (int)$lastTx['timestamp'] : null;
+      if ($historyCursor !== null) { $next = $historyCursor['next']; $oldest = $historyCursor['oldest']; }
+      usort($trades, static fn(array $a, array $b): int => $b['time'] <=> $a['time']);
       $meta = self::solTokens(array_column($trades, 'mint'), !empty($GLOBALS['cl_fast']) || $historyPage !== null);
       foreach ($trades as &$tr) { $m = $meta[$tr['mint']] ?? null; $tr['symbol'] = $m['symbol'] ?? (substr($tr['mint'], 0, 4) . '..'); $tr['icon'] = $m['icon'] ?? null; $tr['tokenName'] = $m['name'] ?? null; }
       unset($tr);
@@ -328,7 +368,11 @@ final class Helius
       if ($newest < time() - 1800 && empty($GLOBALS['cl_fast'])) {
         // Some trading apps (limit orders, route programs) produce swaps Helius labels TRANSFER/UNKNOWN,
         // and address-poisoning spam can bury them. Recover them from the wallet's token accounts.
-        $extra = self::solTokenAccountSwaps($wallet);
+        $extra = Cache::get('solacct:' . $wallet, 1800);
+        if (!is_array($extra)) {
+          $extra = array_values(array_filter(self::solTokenAccountSwaps($wallet), static fn(array $x): bool => !empty($x['signed'])));
+          Cache::set('solacct:' . $wallet, $extra);
+        }
         if ($extra) {
           $res['trades'] = array_slice(Prices::mergeTrades($res['trades'], $extra), 0, 100);
           usort($res['trades'], static fn(array $a, array $b): int => $b['time'] <=> $a['time']);

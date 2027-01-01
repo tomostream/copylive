@@ -7,6 +7,7 @@ namespace CopyLive\Api\Controllers;
 use CopyLive\Api\Cache;
 use CopyLive\Api\Providers\Evm;
 use CopyLive\Api\Providers\Helius;
+use CopyLive\Api\Http;
 use CopyLive\Api\Providers\Prices;
 use CopyLive\Api\Streamers;
 
@@ -23,14 +24,24 @@ final class TradesController
         if (!$fs) {
             return false;
         }
-        $cached = Prices::cachedFeed($fs, $fchain);
-        if ($cached !== null) {
-            if (time() - $cached['at'] < 12) {
-                echo $cached['body'];
+        if (empty($_GET['fresh'])) {
+            $body = Http::request(
+                'https://copylive-collector.gooddevweb3.workers.dev/api/streamer/' . rawurlencode((string)$fs['id']) . '/feed?chain=' . $fchain,
+                null,
+                ['Origin: https://copylive.fun'],
+                3
+            );
+            $d1 = $body ? json_decode($body, true) : null;
+            if (is_array($d1) && !empty($d1['fresh']) && isset($d1['trades']) && is_array($d1['trades']) && empty($d1['error'])) {
+                echo $body;
                 return true;
             }
-            Cache::finishResponse($cached['body']);
-            Prices::refreshFeed($fs, $fchain);
+        }
+        // Never return an old feed while the new result is still being fetched.
+        $key = Streamers::feedKey($fs['id'], $fchain);
+        $recent = Cache::get($key, 12);
+        if (is_array($recent) && isset($recent['body']) && time() - (int)($recent['at'] ?? 0) < 12 && !empty($recent['v'])) {
+            echo $recent['body'];
             return true;
         }
         echo Prices::refreshFeed($fs, $fchain);

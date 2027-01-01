@@ -9,7 +9,7 @@ import { LD, ldCacheGet, ldCacheSet, ldGet, ldLabel, ldRows, ldFail, ldSet, ldSy
 import { renderPnl, streamerOpen, streamerTop, streamerEnd, tooltipData, streamerStatsText } from "./pnl.js";
 import { renderTrending } from "./trending.js";
 import { selectStreamer, renderStageHead, renderPlayer, renderRecap } from "./player.js";
-import { feedSkeleton } from "./feed.js";
+import { feedLoading } from "./feed.js";
 
 export const isFollowed = (id) => state.follows.includes(id);
 
@@ -87,7 +87,7 @@ export async function loadStreamers() {
         '<div class="ld-player">' +
         ldLabel("Loading stream…") +
         '<div class="skel ld-video"></div><div class="ld-strip"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div></div>';
-      feedSkeleton();
+      feedLoading();
     }
   }
   ldSync();
