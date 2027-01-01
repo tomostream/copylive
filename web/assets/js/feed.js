@@ -5,7 +5,7 @@ import { C } from "./config.js";
 import { state } from "./state.js";
 import { $, esc, short, chainLabel, toast, displayChains, chainBadges } from "./utils.js";
 import { fmtNum, ago, tokenLabel, tokenText, tokenUnknown } from "./format.js";
-import { ldCacheGet, ldCacheSet, ldGet, ldRows, ldFail, ldSet } from "./api.js";
+import { ldCacheGet, ldGet, ldFail, ldSet } from "./api.js";
 import { renderTokenBar } from "./tokenbar.js";
 import { swOpen, swBuild, swRoot, SW } from "./swap/index.js";
 
@@ -85,16 +85,152 @@ export function fullWalletHtml(s, chain, w, extraLinks) {
   );
 }
 
-export function feedSkeleton() {
-  $("feedList").innerHTML = ldRows("trades", 6);
-  ldSet("feed", ".feed-head", "Loading trades…");
+export function feedSkeletonHtml() {
+  const rows = Array.from(
+    { length: 6 },
+    (_, i) =>
+      '<div class="feed-skel-row" aria-hidden="true">' +
+      '<span class="feed-skel feed-skel-icon"></span>' +
+      '<span class="feed-skel-main"><span class="feed-skel feed-skel-line" style="width:' +
+      [62, 48, 70, 55, 66, 50][i] +
+      '%"></span><span class="feed-skel feed-skel-line feed-skel-sub" style="width:' +
+      [86, 74, 80, 90, 72, 82][i] +
+      '%"></span></span>' +
+      '<span class="feed-skel-actions"><span class="feed-skel feed-skel-btn"></span><span class="feed-skel feed-skel-btn"></span></span>' +
+      "</div>"
+  ).join("");
+  return (
+    '<div class="feed-skeleton" role="status" aria-busy="true" aria-label="Loading trades">' +
+    '<div class="feed-section">Recent activity</div>' +
+    rows +
+    "</div>"
+  );
 }
+
+export function feedSkeleton() {
+  $("feedList").innerHTML = feedSkeletonHtml();
+  ldSet("feed", "", "");
+}
+
+const feedMemory = new Map();
+const feedRequests = new Map();
+let warmStarted = false;
+
+function feedUrl(id, chain) {
+  return C.api + "?action=trades&feed=1&id=" + encodeURIComponent(id) + "&chain=" + chain;
+}
+function hasTrades(j) {
+  return !!(j && Array.isArray(j.trades) && j.trades.length && !j.error);
+}
+function cachedFeed(url) {
+  const m = feedMemory.get(url);
+  return m ? m.data : ldCacheGet(url);
+}
+function fetchFeed(url) {
+  if (feedRequests.has(url)) return feedRequests.get(url);
+  const p = ldGet(url)
+    .then((j) => {
+      if (j && !j.error) feedMemory.set(url, { at: Date.now(), data: j });
+      return j;
+    })
+    .finally(() => feedRequests.delete(url));
+  feedRequests.set(url, p);
+  return p;
+}
+function defaultFeedChain(s) {
+  const chains = feedChainsFor(s);
+  if (state.chain !== "all" && chains.includes(state.chain)) return state.chain;
+  if (s.platform === "spark" && s.defaultChain) {
+    const rows = (state.overview && (state.overview.pnl || state.overview.streamers)) || [];
+    const row = Array.isArray(rows) ? rows.find((r) => r && (r.id === s.id || r.streamerId === s.id)) : null;
+    const latest = (row && row.lastToken && row.lastToken.chain) || s.defaultChain;
+    if (chains.includes(latest)) return latest;
+  }
+  return chains[0] || "solana";
+}
+function prefetchFeed(s, chain = defaultFeedChain(s)) {
+  if (!s) return Promise.resolve();
+  const url = feedUrl(s.id, chain);
+  const m = feedMemory.get(url);
+  if (m && Date.now() - m.at < 60000) return Promise.resolve();
+  if (feedRequests.has(url)) return feedRequests.get(url);
+  return fetchFeed(url).catch(() => null);
+}
+async function warmLiveFeeds() {
+  if (warmStarted) return;
+  warmStarted = true;
+  if (navigator.connection && navigator.connection.saveData) return;
+  const live = state.streamers.filter((s) => s.live && s.id !== state.selected).slice(0, 8);
+  for (const s of live) {
+    if (document.hidden) break;
+    await prefetchFeed(s);
+  }
+}
+function prefetchFromEvent(e) {
+  const el = e.target && e.target.closest ? e.target.closest(".s-item[data-id], [data-m-story]") : null;
+  if (!el) return;
+  const id = el.dataset.id || el.dataset.mStory;
+  const s = state.streamers.find((x) => x.id === id);
+  if (s) prefetchFeed(s);
+}
+document.addEventListener("pointerover", prefetchFromEvent, { passive: true });
+document.addEventListener("pointerdown", prefetchFromEvent, { passive: true });
+
+async function storedFeed(s, chain) {
+  if (!C.d1Api) return null;
+  try {
+    const r = await fetch(C.d1Api + "/streamer/" + encodeURIComponent(s.id) + "/trades?limit=30");
+    if (!r.ok) return null;
+    const j = await r.json();
+    const all = (j.trades || []).map((t) => ({
+      chain: t.chain,
+      side: t.side,
+      mint: t.tokenAddress,
+      symbol:
+        t.tokenSymbol ||
+        (t.tokenAddress === "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+          ? "USDC"
+          : t.tokenAddress === "So11111111111111111111111111111111111111112"
+            ? "SOL"
+            : short(t.tokenAddress || "")),
+      amount: t.tokenAmount,
+      quoteSymbol: t.quoteSymbol,
+      quoteAmount: t.quoteAmount,
+      usdValue: t.usdValue,
+      time: Number(t.ts),
+      tx: t.tx,
+      txUrl:
+        t.chain === "solana"
+          ? "https://solscan.io/tx/" + t.tx
+          : (t.chain === "base" ? "https://basescan.org/tx/" : "https://bscscan.com/tx/") + t.tx,
+      wallet: t.wallet,
+      icon: null,
+    }));
+    const selected = all.filter((t) => t.chain === chain);
+    const trades = selected.length ? selected : all.slice(0, 3);
+    if (!trades.length) return null;
+    return {
+      trades,
+      lastBuy: trades.find((t) => t.side === "buy") || null,
+      chain,
+      error: null,
+      fallback: !selected.length,
+      stale: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 let feedReq = 0;
+let feedPending = null;
 export async function loadTrades(silent) {
   const s = state.streamers.find((x) => x.id === state.selected);
   if (!s) return;
-  const my = ++feedReq;
   const room = s.id + ":" + state.feedChain;
+  // A background poll must not cancel the first load of a newly selected streamer.
+  if (silent && feedPending === room) return;
+  const my = ++feedReq;
   if (!state.feedSession || state.feedSession.room !== room || !silent)
     state.feedSession = { room, initialized: false, seen: new Set(), live: new Set() };
   const session = state.feedSession;
@@ -165,16 +301,47 @@ export async function loadTrades(silent) {
     }
   };
   if (!silent) {
-    const cached = ldCacheGet(url);
-    if (cached && Array.isArray(cached.trades) && !cached.error) {
+    let cached = cachedFeed(url);
+    if (!hasTrades(cached)) {
+      // Another chain of the same streamer: use its trades on this chain if any.
+      for (const c of feedChainsFor(s)) {
+        if (c === state.feedChain) continue;
+        const other = cachedFeed(feedUrl(s.id, c));
+        if (hasTrades(other)) {
+          const same = other.trades.filter((t) => t.chain === state.feedChain);
+          if (same.length) {
+            cached = {
+              ...other,
+              trades: same,
+              chain: state.feedChain,
+              fallback: false,
+              lastBuy: same.find((t) => t.side === "buy") || null,
+            };
+            break;
+          }
+        }
+      }
+    }
+    if (cached && Array.isArray(cached.trades) && !cached.error && (cached.trades.length || feedMemory.has(url))) {
       $("feedStatus").innerHTML = "";
       applyFeed(cached, true);
-      ldSet("feed", ".feed-head", "Updating trades…");
-    } else feedSkeleton();
+      ldSet("feed", "", "");
+    } else {
+      state.trades = [];
+      feedSkeleton();
+      const chain = state.feedChain;
+      storedFeed(s, chain).then((stored) => {
+        if (!stored || my !== feedReq || state.feedSession !== session) return;
+        if (!$("feedList").querySelector(".feed-skeleton")) return;
+        applyFeed(stored, true);
+      });
+    }
   }
+  feedPending = room;
   try {
-    const j = await ldGet(url);
+    const j = await fetchFeed(url);
     if (my !== feedReq) return;
+    feedPending = null;
     if (
       j.error &&
       ((silent && state.trades.length) || (ldCacheGet(url) && ldCacheGet(url).trades && ldCacheGet(url).trades.length))
@@ -182,9 +349,11 @@ export async function loadTrades(silent) {
       throw new Error(j.error);
     applyFeed(j);
     ldSet("feed", "", "");
+    if (!warmStarted) setTimeout(warmLiveFeeds, 800);
     if (!state.current) SW && swRoot() && (swRoot().innerHTML.includes("ld-swap") ? swBuild() : null);
   } catch (e) {
     if (my !== feedReq) return;
+    feedPending = null;
     ldSet("feed", "", "");
     if (state.trades.length) {
       document.querySelectorAll("#feedList > .ld-error").forEach((x) => x.remove());

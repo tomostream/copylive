@@ -42,7 +42,7 @@
     <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="assets/icon-180.png" />
     <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="assets/app.css?v=37" />
+    <link rel="stylesheet" href="assets/app.css?v=42" />
     <link rel="stylesheet" href="assets/mobile.css?v=4" />
   </head>
   <body>
@@ -232,7 +232,65 @@
         </div>
         <div class="feed-wallets" id="feedWallets"></div>
         <div class="feed-chains" id="feedChains" role="tablist" aria-label="Trade feed chain"></div>
-        <div class="feed-list" id="feedList"></div>
+        <div class="feed-list" id="feedList">
+          <div class="feed-skeleton" role="status" aria-busy="true" aria-label="Loading trades">
+            <div class="feed-section">Recent activity</div>
+            <div class="feed-skel-row" aria-hidden="true">
+              <span class="feed-skel feed-skel-icon"></span
+              ><span class="feed-skel-main"
+                ><span class="feed-skel feed-skel-line" style="width: 62%"></span
+                ><span class="feed-skel feed-skel-line feed-skel-sub" style="width: 80%"></span></span
+              ><span class="feed-skel-actions"
+                ><span class="feed-skel feed-skel-btn"></span><span class="feed-skel feed-skel-btn"></span
+              ></span>
+            </div>
+            <div class="feed-skel-row" aria-hidden="true">
+              <span class="feed-skel feed-skel-icon"></span
+              ><span class="feed-skel-main"
+                ><span class="feed-skel feed-skel-line" style="width: 48%"></span
+                ><span class="feed-skel feed-skel-line feed-skel-sub" style="width: 80%"></span></span
+              ><span class="feed-skel-actions"
+                ><span class="feed-skel feed-skel-btn"></span><span class="feed-skel feed-skel-btn"></span
+              ></span>
+            </div>
+            <div class="feed-skel-row" aria-hidden="true">
+              <span class="feed-skel feed-skel-icon"></span
+              ><span class="feed-skel-main"
+                ><span class="feed-skel feed-skel-line" style="width: 70%"></span
+                ><span class="feed-skel feed-skel-line feed-skel-sub" style="width: 80%"></span></span
+              ><span class="feed-skel-actions"
+                ><span class="feed-skel feed-skel-btn"></span><span class="feed-skel feed-skel-btn"></span
+              ></span>
+            </div>
+            <div class="feed-skel-row" aria-hidden="true">
+              <span class="feed-skel feed-skel-icon"></span
+              ><span class="feed-skel-main"
+                ><span class="feed-skel feed-skel-line" style="width: 55%"></span
+                ><span class="feed-skel feed-skel-line feed-skel-sub" style="width: 80%"></span></span
+              ><span class="feed-skel-actions"
+                ><span class="feed-skel feed-skel-btn"></span><span class="feed-skel feed-skel-btn"></span
+              ></span>
+            </div>
+            <div class="feed-skel-row" aria-hidden="true">
+              <span class="feed-skel feed-skel-icon"></span
+              ><span class="feed-skel-main"
+                ><span class="feed-skel feed-skel-line" style="width: 66%"></span
+                ><span class="feed-skel feed-skel-line feed-skel-sub" style="width: 80%"></span></span
+              ><span class="feed-skel-actions"
+                ><span class="feed-skel feed-skel-btn"></span><span class="feed-skel feed-skel-btn"></span
+              ></span>
+            </div>
+            <div class="feed-skel-row" aria-hidden="true">
+              <span class="feed-skel feed-skel-icon"></span
+              ><span class="feed-skel-main"
+                ><span class="feed-skel feed-skel-line" style="width: 50%"></span
+                ><span class="feed-skel feed-skel-line feed-skel-sub" style="width: 80%"></span></span
+              ><span class="feed-skel-actions"
+                ><span class="feed-skel feed-skel-btn"></span><span class="feed-skel feed-skel-btn"></span
+              ></span>
+            </div>
+          </div>
+        </div>
         <div class="trade-dock" id="tradeDock">
           <section id="tradePanel" aria-label="Trade panel" data-early="1" data-default-amount="0.1">
             <div class="sw-head">
@@ -457,29 +515,29 @@
     <script type="importmap">
       {
         "imports": {
-          "./assets/js/api.js": "./assets/js/api.js?v=41",
-          "./assets/js/config.js": "./assets/js/config.js?v=41",
-          "./assets/js/feed.js": "./assets/js/feed.js?v=41",
-          "./assets/js/format.js": "./assets/js/format.js?v=41",
-          "./assets/js/main.js": "./assets/js/main.js?v=41",
-          "./assets/js/mobile.js": "./assets/js/mobile.js?v=41",
-          "./assets/js/player.js": "./assets/js/player.js?v=41",
-          "./assets/js/pnl.js": "./assets/js/pnl.js?v=41",
-          "./assets/js/profile.js": "./assets/js/profile.js?v=41",
-          "./assets/js/state.js": "./assets/js/state.js?v=41",
-          "./assets/js/streamers.js": "./assets/js/streamers.js?v=41",
-          "./assets/js/submit.js": "./assets/js/submit.js?v=41",
-          "./assets/js/swap/evm.js": "./assets/js/swap/evm.js?v=41",
-          "./assets/js/swap/index.js": "./assets/js/swap/index.js?v=41",
-          "./assets/js/swap/solana.js": "./assets/js/swap/solana.js?v=41",
-          "./assets/js/tokenbar.js": "./assets/js/tokenbar.js?v=41",
-          "./assets/js/trending.js": "./assets/js/trending.js?v=41",
-          "./assets/js/utils.js": "./assets/js/utils.js?v=41",
-          "./assets/js/wallet.js": "./assets/js/wallet.js?v=41"
+          "./assets/js/api.js": "./assets/js/api.js?v=42",
+          "./assets/js/config.js": "./assets/js/config.js?v=42",
+          "./assets/js/feed.js": "./assets/js/feed.js?v=42",
+          "./assets/js/format.js": "./assets/js/format.js?v=42",
+          "./assets/js/main.js": "./assets/js/main.js?v=42",
+          "./assets/js/mobile.js": "./assets/js/mobile.js?v=42",
+          "./assets/js/player.js": "./assets/js/player.js?v=42",
+          "./assets/js/pnl.js": "./assets/js/pnl.js?v=42",
+          "./assets/js/profile.js": "./assets/js/profile.js?v=42",
+          "./assets/js/state.js": "./assets/js/state.js?v=42",
+          "./assets/js/streamers.js": "./assets/js/streamers.js?v=42",
+          "./assets/js/submit.js": "./assets/js/submit.js?v=42",
+          "./assets/js/swap/evm.js": "./assets/js/swap/evm.js?v=42",
+          "./assets/js/swap/index.js": "./assets/js/swap/index.js?v=42",
+          "./assets/js/swap/solana.js": "./assets/js/swap/solana.js?v=42",
+          "./assets/js/tokenbar.js": "./assets/js/tokenbar.js?v=42",
+          "./assets/js/trending.js": "./assets/js/trending.js?v=42",
+          "./assets/js/utils.js": "./assets/js/utils.js?v=42",
+          "./assets/js/wallet.js": "./assets/js/wallet.js?v=42"
         }
       }
     </script>
-    <script type="module" src="assets/js/main.js?v=41"></script>
+    <script type="module" src="assets/js/main.js?v=42"></script>
     <nav class="m-bottom-nav mobile-only" id="mobileBottomNav" aria-label="Primary navigation">
       <button type="button" class="m-nav-btn is-active" data-m-nav="live" aria-current="page">
         <svg

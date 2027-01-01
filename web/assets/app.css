@@ -7312,3 +7312,65 @@ html body .feed .t-sub.t-trade-sub {
   font-size: 12.5px;
   line-height: 1.4;
 }
+
+/* Recent activity skeleton: same row layout on desktop and mobile */
+html body #feedList .feed-skeleton {
+  background: #0a0c0f;
+  border-radius: 8px;
+  overflow: hidden;
+}
+html body #feedList .feed-skel-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #0a0c0f;
+}
+html body #feedList .feed-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #171a1f 20%, #252a31 45%, #171a1f 70%);
+  background-size: 220% 100%;
+  animation: ldShimmer 1.4s ease-in-out infinite;
+}
+html body #feedList .feed-skel-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+html body #feedList .feed-skel-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+html body #feedList .feed-skel-line {
+  height: 12px;
+}
+html body #feedList .feed-skel-sub {
+  height: 10px;
+}
+html body #feedList .feed-skel-actions {
+  display: flex;
+  gap: 6px;
+}
+html body #feedList .feed-skel-btn {
+  width: 44px;
+  height: 28px;
+}
+@media (max-width: 900px) {
+  html body #feedList .feed-skel-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  html body #feedList .feed-skel-icon {
+    width: 28px;
+    height: 28px;
+  }
+  html body #feedList .feed-skel-actions {
+    gap: var(--sp-1);
+  }
+}
