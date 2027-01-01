@@ -12,6 +12,7 @@ use RuntimeException;
 final class Swap
 {
     private const KYBER_ROUTER = '0x6131B5fae19EA4f9D964eAc0408E4408b66337b5';
+    private const LIFI_ROUTER = '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE';
     private const EVM_NATIVE = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
     private const SOLANA_UNAVAILABLE = 'We could not get a quote right now. Please try again.';
 
@@ -261,7 +262,7 @@ final class Swap
             $c = Cache::get($ck, 5);
             if (is_array($c)) return $c['quote'];
         }
-        for ($i = 0; $i < 3; $i++) {
+        for ($i = 0; $i < 2; $i++) {
             if ($i > 0) self::backoff($i - 1);
             $r = self::http("https://aggregator-api.kyberswap.com/$net/api/v1/routes?" . http_build_query($params), null, 7);
             $d = $r['data']['data'] ?? null;
@@ -299,6 +300,88 @@ final class Swap
                 return $q;
             }
             if (!self::transient($r)) return null;
+        }
+        throw new RuntimeException(self::SOLANA_UNAVAILABLE);
+    }
+
+    private static function decimalFromHex(string $hex): ?string
+    {
+        if (!preg_match('/^0x[0-9a-fA-F]+$/', $hex)) return null;
+        $dec = '0';
+        foreach (str_split(substr($hex, 2)) as $ch) {
+            $carry = (int)hexdec($ch);
+            $digits = '';
+            for ($i = strlen($dec) - 1; $i >= 0; $i--) {
+                $v = (int)$dec[$i] * 16 + $carry;
+                $digits .= (string)($v % 10);
+                $carry = intdiv($v, 10);
+            }
+            while ($carry > 0) {
+                $digits .= (string)($carry % 10);
+                $carry = intdiv($carry, 10);
+            }
+            $dec = ltrim(strrev($digits), '0');
+            if ($dec === '') $dec = '0';
+        }
+        return $dec;
+    }
+
+    private static function lifi(string $chain, string $token, string $side, string $amount, int $slip, ?string $user = null): ?array
+    {
+        $zero = '0x0000000000000000000000000000000000000000';
+        $token = strtolower($token);
+        $in = $side === 'buy' ? $zero : $token;
+        $out = $side === 'buy' ? $token : $zero;
+        $idChain = $chain === 'bnb' ? 56 : 8453;
+        $address = strtolower($user ?? '0x1111111111111111111111111111111111111111');
+        $params = [
+            'fromChain' => $idChain, 'toChain' => $idChain, 'fromToken' => $in, 'toToken' => $out,
+            'fromAmount' => $amount, 'fromAddress' => $address, 'toAddress' => $address,
+            'slippage' => rtrim(rtrim(number_format($slip / 10000, 4, '.', ''), '0'), '.'),
+        ];
+        $ck = 'swap-lifi:' . hash('sha256', json_encode($params));
+        $cached = Cache::get($ck, 5);
+        if (is_array($cached)) return $user !== null ? ($cached['transaction'] ?? null) : $cached['quote'];
+
+        for ($i = 0; $i < 2; $i++) {
+            if ($i > 0) self::backoff($i);
+            $r = self::http('https://li.quest/v1/quote?' . http_build_query($params), null, 8);
+            $j = $r['data'];
+            $a = is_array($j) ? ($j['action'] ?? []) : [];
+            $e = is_array($j) ? ($j['estimate'] ?? []) : [];
+            $tx = is_array($j) ? ($j['transactionRequest'] ?? []) : [];
+            $value = isset($tx['value']) && is_string($tx['value']) ? self::decimalFromHex($tx['value']) : '0';
+            if ($r['code'] === 200 && is_array($j)
+                && (int)($a['fromChainId'] ?? 0) === $idChain && (int)($a['toChainId'] ?? 0) === $idChain
+                && strtolower((string)($a['fromToken']['address'] ?? '')) === $in
+                && strtolower((string)($a['toToken']['address'] ?? '')) === $out
+                && (string)($a['fromAmount'] ?? '') === $amount
+                && strtolower((string)($tx['to'] ?? '')) === strtolower(self::LIFI_ROUTER)
+                && strtolower((string)($e['approvalAddress'] ?? '')) === strtolower(self::LIFI_ROUTER)
+                && strtolower((string)($tx['from'] ?? '')) === $address
+                && (int)($tx['chainId'] ?? 0) === $idChain
+                && $value === ($side === 'buy' ? $amount : '0')
+                && is_string($tx['data'] ?? null) && preg_match('/^0x(?:[0-9a-fA-F]{2})+$/', $tx['data'])
+                && preg_match('/^[1-9][0-9]*$/', (string)($e['toAmount'] ?? ''))) {
+                $id = hash('sha256', 'lifi:' . $chain . ':' . $token . ':' . $side . ':' . $amount . ':' . $e['toAmount']);
+                $ain = (float)($e['fromAmountUSD'] ?? 0);
+                $aout = (float)($e['toAmountUSD'] ?? 0);
+                $pad = $chain === 'bnb' && $user === null ? self::launchpad($token) : null;
+                $q = [
+                    'id' => $id, 'out' => (string)$e['toAmount'], 'router' => self::LIFI_ROUTER,
+                    'route' => 'LI.FI' . ($pad ? ' . ' . $pad['name'] : ''),
+                    'impact' => $ain > 0 && $aout > 0 ? max(0, (1 - $aout / $ain) * 100) : null,
+                ];
+                $q['route'] = str_replace(' . ', ' · ', $q['route']);
+                $transaction = ['to' => self::LIFI_ROUTER, 'data' => $tx['data'], 'value' => $value, 'out' => (string)$e['toAmount']];
+                Cache::set('swap-lifi-id:' . $chain . ':' . $id, ['token' => $token, 'side' => $side, 'amount' => $amount]);
+                Cache::set($ck, ['quote' => $q, 'transaction' => $transaction]);
+                return $user !== null ? $transaction : $q;
+            }
+            if (!self::transient($r)) {
+                Cache::set($ck, ['quote' => null]);
+                return null;
+            }
         }
         throw new RuntimeException(self::SOLANA_UNAVAILABLE);
     }
@@ -410,13 +493,45 @@ final class Swap
         if (!preg_match('/^[1-9][0-9]{0,77}$/', $amount)) throw new RuntimeException('Invalid amount');
         if ($slip < 1 || $slip > 5000) throw new RuntimeException('Invalid slippage');
         if ($op === 'quote') {
-          $q = self::kyberQuote($chain, $token, $side, $amount);
-          if ($q) return ['quote' => $q];
+          $combinedKey = 'swap-evm-combined:' . hash('sha256', json_encode([$chain, strtolower($token), $side, $amount, $slip]));
+          $combined = Cache::get($combinedKey, 5);
+          if (is_array($combined)) return ['quote' => $combined];
+          $quoteError = null;
+          try {
+            $q = self::kyberQuote($chain, $token, $side, $amount);
+          } catch (RuntimeException $e) {
+            $quoteError = $e;
+            $q = null;
+          }
+          if (!$q) {
+            try {
+              $q = self::lifi($chain, $token, $side, $amount, $slip);
+            } catch (RuntimeException $e) {
+              $quoteError = $e;
+            }
+          }
+          if ($q) {
+            Cache::set($combinedKey, $q);
+            return ['quote' => $q];
+          }
+          if ($quoteError !== null) {
+            $pad = $chain === 'bnb' ? self::launchpad($token) : null;
+            if ($pad) return ['unavailable' => true, 'launchpad' => $pad];
+            throw $quoteError;
+          }
           return ['unavailable' => true, 'launchpad' => $chain === 'bnb' ? self::launchpad($token) : null];
         }
         $user = $in['user'] ?? '';
         $qid = $in['quoteId'] ?? '';
         if (!$valid($user) || !is_string($qid) || !preg_match('/^[a-f0-9]{64}$/', $qid)) throw new RuntimeException('Invalid swap request');
+        $router = strtolower((string)($in['router'] ?? ''));
+        if ($router === strtolower(self::LIFI_ROUTER)
+            || ($router === '' && Cache::get('swap-lifi-id:' . $chain . ':' . $qid, 600) !== null)) {
+          $transaction = self::lifi($chain, $token, $side, $amount, $slip, $user);
+          if (!$transaction) throw new RuntimeException('We could not prepare this swap. Please try again.');
+          return $transaction;
+        }
+        if ($router !== '' && $router !== strtolower(self::KYBER_ROUTER)) throw new RuntimeException('Invalid swap request');
         $stored = Cache::get('swap-kyber:' . $chain . ':' . $qid, 30);
         if (!is_array($stored)) {
           $fresh = self::kyberQuote($chain, $token, $side, $amount, true);

@@ -667,10 +667,10 @@ export function swRender() {
       ].map((l) => String(l).replace(/\bamm\b/gi, "AMM"));
       route = "Jupiter" + (labels.length ? " · " + labels.join(" → ") : "");
     } else {
-      if (q.via === "KyberSwap" && q.route) {
+      if ((q.via === "KyberSwap" || q.via === "LI.FI") && q.route) {
         const legs = q.route.split(" · ").slice(1).join(" · ").split(" → ").filter(Boolean);
         const venue = legs.find((l) => l === "Flap" || l === "Four.meme") || legs[legs.length - 1];
-        route = "KyberSwap" + (venue && venue !== "KyberSwap" ? " · " + venue : "");
+        route = q.via + (venue && venue !== q.via ? " · " + venue : "");
       } else
         route =
           q.via +
@@ -1016,7 +1016,7 @@ export async function swGetQuote(t, side, amount, bps) {
         impact: q.impact,
         fee: "Pool fee",
         route: q.route,
-        via: "KyberSwap",
+        via: String(q.router).toLowerCase() === "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae" ? "LI.FI" : "KyberSwap",
         candidate: { type: "kyber", router: q.router, quoteId: q.id },
         bps,
         at: Date.now(),
@@ -1222,9 +1222,15 @@ export async function swAction() {
           amount: finalQ.amount,
           slippageBps: finalQ.bps,
           quoteId: finalQ.candidate.quoteId,
+          router: finalQ.candidate.router,
           user: w.address,
         });
-        if (String(built.to).toLowerCase() !== "0x6131b5fae19ea4f9d964eac0408e4408b66337b5")
+        if (
+          !["0x6131b5fae19ea4f9d964eac0408e4408b66337b5", "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae"].includes(
+            String(built.to).toLowerCase()
+          ) ||
+          String(built.to).toLowerCase() !== String(finalQ.candidate.router).toLowerCase()
+        )
           throw new Error("We could not prepare this swap. Please try again.");
         if (BigInt(built.out) < BigInt(previous.minOut)) {
           const refreshed = await swGetQuote(t, side, BigInt(finalQ.amount), finalQ.bps);
