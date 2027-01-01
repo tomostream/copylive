@@ -20,6 +20,24 @@ import { handlePnlLeaderboard, handleStreamerPnl } from "./routes/pnl.js";
 import { handleStreamerTrades } from "./routes/trades.js";
 import { handleStreamerStreams } from "./routes/streams.js";
 import { handleSubmission } from "./routes/submissions.js";
+import { noteVisit, recentVisitor } from "./visits.js";
+
+export async function runCollection(env) {
+        const live = await collectLiveStatus(env);
+        let writesOk = live.writesOk !== false;
+        if (writesOk) {
+          try {
+            const sync = await syncMissingWallets(env);
+            if (sync.ok === false) writesOk = false;
+          } catch (e) {
+            console.error("Wallet sync failed", e?.message || String(e));
+          }
+        }
+        const trades = await collectAllWallets(env, { liveIds: live.liveIds || [] });
+        if (writesOk) writesOk = await writeHeartbeat(env, { live: live.liveNow, wallets: trades.walletsPolled });
+        if (writesOk) await dailyMaintenance(env);
+        return { live: live.liveNow, wallets: trades.walletsPolled };
+}
 
 export default {
   async fetch(req, env, ctx) {
@@ -28,6 +46,14 @@ export default {
     }
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    // Any site traffic (ticker, feed, overview, live list) marks a visit; KV write throttled to 1 per 5 min.
+    let visit = { catchUp: false };
+    if (req.method === "GET" && (path === "/api/ticker" || path === "/api/overview-data" || path === "/api/streamers" || /^\/api\/streamer\//.test(path))) {
+      visit = await noteVisit(env);
+      // First visitor after an idle stretch: one incremental catch-up (from stored cursors, no backfill).
+      if (visit.catchUp) ctx.waitUntil(runCollection(env).catch((e) => console.error("Catch-up failed", e?.message || String(e))));
+    }
 
     try {
       if (path === "/" || path === "/api/health") {
@@ -85,7 +111,8 @@ export default {
         }
         const body = await req.json().catch(() => null);
         const ids = Array.isArray(body?.ids) ? body.ids : [];
-        return jsonRes({ ok: true, ...(await collectWalletIds(env, ids)) }, req);
+        const shard = await collectWalletIds(env, ids);
+        return jsonRes({ ok: true, ...shard, trades: (shard.trades || []).slice(0, 200) }, req);
       }
 
       if (path === "/api/collect" && req.method === "POST") {
@@ -111,19 +138,8 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
       (async () => {
-        const live = await collectLiveStatus(env);
-        let writesOk = live.writesOk !== false;
-        if (writesOk) {
-          try {
-            const sync = await syncMissingWallets(env);
-            if (sync.ok === false) writesOk = false;
-          } catch (e) {
-            console.error("Wallet sync failed", e?.message || String(e));
-          }
-        }
-        const trades = await collectAllWallets(env, { liveIds: live.liveIds || [] });
-        if (writesOk) writesOk = await writeHeartbeat(env, { live: live.liveNow, wallets: trades.walletsPolled });
-        if (writesOk) await dailyMaintenance(env);
+        if (!(await recentVisitor(env))) return; // nobody on the site: no Helius, Alchemy or D1 calls
+        await runCollection(env);
       })()
     );
   },

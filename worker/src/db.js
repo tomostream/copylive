@@ -7,6 +7,40 @@ import { fetchSolanaWallet } from "./collectors/solana.js";
 import { resolveTokenMeta } from "./collectors/meta.js";
 import { fetchEvmWallet } from "./collectors/evm.js";
 import { cacheGet, cachePut, tryWrite, writesBlocked } from "./state.js";
+
+// Cross-colo mirror of recent trades (Cache API is per-colo). One KV value, written at most every 3 minutes
+// and only while D1 writes are blocked, so overview/feeds in other colos still see current trades.
+const mirrorBuf = {};
+let mirrorFlushedAt = 0;
+async function flushMirror(env, trades) {
+  if (!env.STATE || Date.now() - mirrorFlushedAt < 180000) return;
+  const grouped = {};
+  for (const t of trades || []) (grouped[t.streamer_id] ||= []).push(t);
+  for (const sid of Object.keys(grouped)) {
+    grouped[sid].sort((a, b) => Number(b.ts) - Number(a.ts));
+    mirrorBuf[sid] = { at: Math.floor(Date.now() / 1000), trades: grouped[sid].slice(0, 60) };
+  }
+  try {
+    const hb = await readHeartbeat(env);
+    if (hb && Date.now() / 1000 - hb < 600) return;
+    mirrorFlushedAt = Date.now();
+    const prev = (await env.STATE.get("live_mirror", "json")) || {};
+    const next = { ...prev, ...mirrorBuf };
+    const cutoff = Date.now() / 1000 - 6 * 3600;
+    for (const k of Object.keys(next)) if (Number(next[k].at || 0) < cutoff) delete next[k];
+    await env.STATE.put("live_mirror", JSON.stringify(next));
+  } catch (e) {
+    console.error("mirror failed", e?.message || String(e));
+  }
+}
+export async function readMirror(env) {
+  if (!env.STATE) return {};
+  try {
+    return (await env.STATE.get("live_mirror", "json")) || {};
+  } catch {
+    return {};
+  }
+}
 import streamerSeed from "../../data/streamers.json";
 
 export async function recomputePnlDaily(env, streamerId) {
@@ -181,6 +215,7 @@ export async function collectAllWallets(env, { budgetMs = 100000, backfillOnly =
   for (let i = 0; i < evm.length; i += 8) evmChunks.push(evm.slice(i, i + 8));
   let polled = 0,
     processed = 0;
+  const mirrorAll = [];
   const errors = [];
   const token = env.COLLECTOR ? await internalCollectorToken(env) : "";
   let px = null;
@@ -198,9 +233,11 @@ export async function collectAllWallets(env, { budgetMs = 100000, backfillOnly =
           });
           r = await res.json();
           if (!res.ok || r.error) throw new Error(r.detail || r.error || "Collector shard failed");
+          for (const t of r.trades || []) mirrorAll.push(t);
         } else {
           px = px || (await getPrices(env));
           r = await collectWallets(env, chunk, px, Math.floor(Date.now() / 1000));
+          for (const t of r.trades || []) mirrorAll.push(t);
         }
         polled += r.walletsPolled || 0;
         processed += r.tradesProcessed || 0;
@@ -214,6 +251,7 @@ export async function collectAllWallets(env, { budgetMs = 100000, backfillOnly =
     ...Array.from({ length: 3 }, () => run(solChunks)),
     ...Array.from({ length: 3 }, () => run(evmChunks)),
   ]);
+  await flushMirror(env, mirrorAll);
   return { walletsPolled: polled, tradesProcessed: processed, totalWallets: wallets.length, errors };
 }
 
@@ -368,7 +406,7 @@ async function collectWallets(env, wallets, px, _now) {
   if (walletStmts.length) await tryWrite(() => env.DB.batch(walletStmts));
 
   // Keep the latest fetched trades per streamer in the Cache API so feeds stay current while D1 writes are blocked.
-  if (!stored || writesBlocked()) {
+  // Always mirror the latest fetched trades per streamer into the Cache API (feeds and overview read it while D1 writes are blocked).
     const byStreamer = new Map();
     for (const t of allTrades) {
       if (!byStreamer.has(t.streamer_id)) byStreamer.set(t.streamer_id, []);
@@ -384,7 +422,6 @@ async function collectWallets(env, wallets, px, _now) {
       const list = [...merged.values()].sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, 120);
       await cachePut("live/" + sid, { at: nowSec, trades: list }, 6 * 3600);
     }
-  }
 
   // PnL is computed from stored trades on read; the daily rollup is refreshed once a day (dailyMaintenance).
   return {

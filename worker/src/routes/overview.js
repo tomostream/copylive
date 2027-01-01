@@ -1,5 +1,6 @@
 import { jsonRes } from "../constants.js";
-import { readHeartbeat } from "../db.js";
+import { readHeartbeat, readMirror } from "../db.js";
+import { cacheGet } from "../state.js";
 
 // Compact trade history for the site overview (streamer list stats, PnL windows, profile stats).
 // Rows are arrays: [streamer, chain, side, token, symbol, amount, quoteSymbol, quoteAmount, ts, tx]
@@ -15,7 +16,32 @@ export async function handleOverviewData(env, req) {
     ),
     env.DB.prepare("SELECT streamer_id, chain, address FROM wallets"),
   ]);
-  const trades = (tr.results || []).map((t) => [
+  const heartbeatForMerge = await readHeartbeat(env);
+  const storedRows = [...(tr.results || [])];
+  if (!heartbeatForMerge || now - heartbeatForMerge > 600) {
+    const ids = [...new Set((wr.results || []).map((w) => w.streamer_id))];
+    const seen = new Set(storedRows.map((t) => t.chain + "|" + t.tx_sig));
+    const cachedLists = await Promise.all(ids.map((id) => cacheGet("live/" + id)));
+    cachedLists.forEach((c, i) => {
+      for (const t of (c && c.trades) || []) {
+        const k = t.chain + "|" + t.tx_sig;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        storedRows.push({ ...t, streamer_id: ids[i] });
+      }
+    });
+    const mirror = await readMirror(env);
+    for (const [sid, c] of Object.entries(mirror)) {
+      for (const t of (c && c.trades) || []) {
+        const k = t.chain + "|" + t.tx_sig;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        storedRows.push({ ...t, streamer_id: sid });
+      }
+    }
+    storedRows.sort((a, b) => String(a.streamer_id).localeCompare(String(b.streamer_id)) || Number(a.ts) - Number(b.ts));
+  }
+  const trades = storedRows.map((t) => [
     t.streamer_id,
     t.chain,
     t.side,
@@ -31,15 +57,14 @@ export async function handleOverviewData(env, req) {
   for (const w of wr.results || []) {
     (wallets[w.streamer_id] ||= []).push(w.chain + ":" + w.address);
   }
-  const heartbeat = await readHeartbeat(env);
   const data = {
     source: "d1",
     updated: now,
     count: trades.length,
     wallets,
     trades,
-    heartbeat,
-    writesDown: !heartbeat || now - heartbeat > 600,
+    heartbeat: heartbeatForMerge,
+    writesDown: !heartbeatForMerge || now - heartbeatForMerge > 600,
   };
   cached = { now, data };
   return jsonRes(data, req, 200, 30);
