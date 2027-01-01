@@ -390,7 +390,7 @@ export function swPreload(id, explicitId = true) {
       if (SW.explicitSelection) return;
       const t = j.token;
       if (!state.selected) {
-        if (!SW.token) swOpen(t, "buy", false);
+        if (!SW.token && !document.body.classList.contains("welcome-mode")) swOpen(t, "buy", false);
         return;
       }
       if (!state.tokenPicked) {

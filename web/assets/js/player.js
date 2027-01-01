@@ -1354,12 +1354,22 @@ export function renderPlayer(s) {
       "</div>";
   }
 }
+let syncingHistory = false;
+
 export function selectStreamer(id, initial) {
   const s = state.streamers.find((x) => x.id === id);
   if (!s) return;
   const changed = state.selected !== id;
+  const fromHome = !state.selected || document.body.classList.contains("welcome-mode");
   state.selected = id;
   leaveWelcome();
+  if (!initial && !syncingHistory) {
+    const u = new URL(location.href);
+    u.searchParams.set("s", id);
+    if (document.body.classList.contains("page-open")) u.hash = "";
+    if (fromHome && !location.hash) history.pushState({ copyliveHome: false }, "", u);
+    else history.replaceState(history.state, "", u);
+  }
   if (changed || initial) {
     SW.feedReadyFor = null;
     SW.feedSeenFor = null;
@@ -1399,8 +1409,102 @@ export function selectStreamer(id, initial) {
     swRememberToken();
   }
   renderSidebar();
+  if (!initial && document.body.classList.contains("page-open") && !location.hash) {
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
   if (!initial && window.innerWidth <= 900) showPanel("stage");
   if (!initial && document.body.classList.contains("page-open")) location.hash = "";
+}
+
+export function initWelcomeNavigation() {
+  const goHome = () => {
+    stopReel();
+    const player = $("player");
+    if (player) player.innerHTML = "";
+    SW_PRE.seq++;
+    SW_PRE.id = null;
+    if (!SW.busy) {
+      SW.token = null;
+      SW.quote = null;
+      SW.seq++;
+      SW.tokenSeq++;
+      SW.explicitSelection = false;
+      SW.feedReadyFor = null;
+      SW.feedSeenFor = null;
+    }
+    state.selected = null;
+    state.trades = [];
+    state.current = null;
+    state.tokenPicked = false;
+    state.feedSession = null;
+    state.seen = new Set();
+    state.feedLoading = false;
+    document.body.classList.remove("welcome-trade");
+    document.body.classList.add("welcome-mode");
+    if (document.documentElement.classList.contains("theater-mode")) {
+      document.querySelector(".theater-restore")?.click();
+    }
+    $("mainLayout").hidden = false;
+    $("pageView").hidden = true;
+    document.body.classList.remove("page-open");
+    $("tradeDock")?.classList.remove("profile-dock");
+    showPanel("stage");
+    if (window.innerWidth <= 768) {
+      document.body.dataset.mView = "live";
+      document.querySelectorAll(".m-nav-btn").forEach((b) => {
+        const active = b.dataset.mNav === "live";
+        b.classList.toggle("is-active", active);
+        if (active) b.setAttribute("aria-current", "page");
+        else b.removeAttribute("aria-current");
+      });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    renderSidebar();
+    document.dispatchEvent(new CustomEvent("copylive:streamers"));
+  };
+
+  const brand = document.querySelector(".topbar .brand");
+  brand?.addEventListener("click", (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const u = new URL(location.href);
+    u.searchParams.delete("s");
+    u.hash = "";
+    const hadHash = !!location.hash;
+    if (u.href !== location.href) history.pushState({ copyliveHome: true }, "", u);
+    goHome();
+    if (hadHash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+
+  window.addEventListener("popstate", () => {
+    const oldPage = document.body.classList.contains("page-open");
+    const isPage = location.hash.startsWith("#/profile") || location.hash.startsWith("#/s/");
+    if (oldPage || isPage) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    const id = new URLSearchParams(location.search).get("s");
+    if (!id) {
+      if (state.selected || !document.body.classList.contains("welcome-mode")) {
+        // Preserve profile routing when traversing between profile and streamer pages.
+        if (!isPage) goHome();
+        else {
+          stopReel();
+          $("player").innerHTML = "";
+          state.selected = null;
+          document.body.classList.add("welcome-mode");
+          renderSidebar();
+        }
+      }
+      return;
+    }
+    const s = state.streamers.find((x) => x.id === id);
+    if (s && state.selected !== id) {
+      syncingHistory = true;
+      try {
+        selectStreamer(id, true);
+      } finally {
+        syncingHistory = false;
+      }
+    }
+  });
 }
 
 /** Switch active panel on mobile viewports. */

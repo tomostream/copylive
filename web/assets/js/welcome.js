@@ -1,7 +1,7 @@
-import { state, store } from "./state.js";
+import { state } from "./state.js";
 
 export function initialWelcomeSelection() {
-  return new URLSearchParams(location.search).get("s") || store.get("copylive.lastStreamer", null);
+  return new URLSearchParams(location.search).get("s");
 }
 
 export function leaveWelcome() {

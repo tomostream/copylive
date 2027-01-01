@@ -17,7 +17,7 @@ import {
   loadOverview,
   retryOverview,
 } from "./streamers.js";
-import { selectStreamer, showPanel, initTheaterMode } from "./player.js";
+import { selectStreamer, showPanel, initTheaterMode, initWelcomeNavigation } from "./player.js";
 import { feedChainsFor, renderFeedChains, fullWalletHtml, loadTrades } from "./feed.js";
 import { renderTokenBar, initTooltips } from "./tokenbar.js";
 import {
@@ -277,3 +277,4 @@ setInterval(() => {
 
 initTicker();
 initWelcome(selectStreamer);
+initWelcomeNavigation();
