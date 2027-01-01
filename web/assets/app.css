@@ -7698,7 +7698,7 @@ body.welcome-mode.welcome-trade .stage #tradeDock {
 }
 
 @media (max-width: 768px) {
-  body.welcome-mode[data-m-view] .layout > .feed {
+  body.welcome-mode[data-m-view][data-m-sub] .layout > .feed {
     display: none !important;
   }
 }
