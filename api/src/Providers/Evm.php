@@ -34,10 +34,19 @@ final class Evm
       $url = 'https://' . CL_EVM[$chain]['alchemy'] . '.g.alchemy.com/v2/' . $key;
       $all = [];
       foreach (['fromAddress', 'toAddress'] as $dir) {
-        $body = Http::request($url, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'alchemy_getAssetTransfers', 'params' => [[$dir => $wallet, 'category' => ['external', 'erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true]]], [], 12, true);
+        $params = [$dir => $wallet, 'category' => ['external', 'internal', 'erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true];
+        $body = Http::request($url, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'alchemy_getAssetTransfers', 'params' => [$params]], [], 12, true);
         if ($body === null) return [null, 'error'];
         $j = json_decode($body, true);
         if (!is_array($j)) return [null, 'error'];
+        $err = strtolower((string)($j['error']['message'] ?? ''));
+        if ($err !== '' && (str_contains($err, 'internal') || str_contains($err, 'category'))) {
+          $params['category'] = ['external', 'erc20'];
+          $body = Http::request($url, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'alchemy_getAssetTransfers', 'params' => [$params]], [], 12, true);
+          if ($body === null) return [null, 'error'];
+          $j = json_decode($body, true);
+          if (!is_array($j)) return [null, 'error'];
+        }
         if (isset($j['error']) || !isset($j['result'])) {
           $msg = strtolower((string)($j['error']['message'] ?? ''));
           $disabled = str_contains($msg, 'not enabled') || str_contains($msg, 'not supported') || str_contains($msg, 'unauthorized');
@@ -45,18 +54,190 @@ final class Evm
         }
         foreach ($j['result']['transfers'] ?? [] as $tr) $all[] = $tr;
       }
+      // Keep native sale proceeds even when incoming token spam fills the combined results.
+      if (Cache::get('alch-internal-off:' . $chain, 600) === null) {
+        $internal = Http::rpc($url, 'alchemy_getAssetTransfers', [['toAddress' => $wallet, 'category' => ['internal'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true]]);
+        if (is_array($internal) && isset($internal['transfers'])) {
+          $seen = [];
+          foreach ($all as $tr) if (!empty($tr['uniqueId'])) $seen[$tr['uniqueId']] = true;
+          foreach ($internal['transfers'] as $tr) {
+            if (!empty($tr['uniqueId']) && isset($seen[$tr['uniqueId']])) continue;
+            $all[] = $tr;
+            if (!empty($tr['uniqueId'])) $seen[$tr['uniqueId']] = true;
+          }
+        }
+      }
       return [$all, 'ok'];
     }
+
+    private const SELL_ROUTERS = [
+      '0x1de460f363af910f51726def188f9004276bf4bc',
+      '0xd8ba9d1a99fc21f0eca24e9b85737c28a194a4e2',
+      '0x01a21c857a3219991fba2b1a2824b1b758966b54',
+      '0xe2ce6ab80874fa9fa2aae65d277dd6b8e65c9de0',
+      '0x5c952063c7fc8610ffdb798152d69f0b9550762b',
+      '0xf251f83e40a78868fcfa3fa4599dad6494e46034',
+      '0xec4549cadce5da21df6e6422d448034b5233bfbc',
+      '0x10ed43c718714eb63d5aa57b78b54704e256024e',
+      '0x13f4ea83d0bd40e75c8222255bc855a974568dd4',
+      '0x1b81d678ffb9c0263b24a97847620c99d213eb14',
+      '0x498581ff718922c3f8e6a244956af099b2652b2b',
+      '0x2626664c2603336e57b271c5c0b26f421741e481',
+      '0x6ff5693b99212da76ad316178a184ab56d299b43',
+      '0x3fc91a3afd70395cd496c647d5a6cc9d4b2b7fad',
+      '0x111111125421ca6dc452d289314280a0f8842a65',
+    ];
+
+    private static function removeIntermediateTransfers(string $chain, string $wallet, array $transfers): array {
+      $w = strtolower($wallet); $groups = []; $remove = [];
+      foreach ($transfers as $i => $t) {
+        if (($t['category'] ?? '') !== 'erc20' || (float)($t['value'] ?? 0) <= 0) continue;
+        $token = strtolower($t['rawContract']['address'] ?? '');
+        if ($token === '' || isset(CL_EVM[$chain]['quotes'][$token])) continue;
+        $groups[strtolower($t['hash']) . '|' . $token][] = $i;
+      }
+      foreach ($groups as $ids) {
+        $net = 0; $total = 0; $in = false; $out = false;
+        foreach ($ids as $i) {
+          $v = (float)$transfers[$i]['value']; $total += $v;
+          if (strtolower($transfers[$i]['from'] ?? '') === $w) { $net -= $v; $out = true; }
+          else { $net += $v; $in = true; }
+        }
+        if ($in && $out && abs($net) <= max(1e-12, $total * 1e-9)) foreach ($ids as $i) $remove[$i] = true;
+      }
+      if (!$remove) return $transfers;
+      return array_values(array_filter($transfers, fn($t, $i) => !isset($remove[$i]), ARRAY_FILTER_USE_BOTH));
+    }
+
+    private static function rpcBatches(string $url, array $hashes, string $method): array {
+      $reqs = []; $chunks = array_chunk(array_values($hashes), 40);
+      foreach ($chunks as $i => $chunk) {
+        $calls = [];
+        foreach ($chunk as $id => $h) $calls[] = ['jsonrpc' => '2.0', 'id' => $id, 'method' => $method,
+          'params' => $method === 'debug_traceTransaction' ? [$h, ['tracer' => 'callTracer']] : [$h]];
+        $reqs[$i] = ['url' => $url, 'post' => $calls];
+      }
+      $out = [];
+      if (!$reqs) return $out;
+      foreach (Http::multi($reqs, 10) as $i => $body) {
+        $j = $body ? json_decode($body, true) : null;
+        if (!is_array($j)) continue;
+        foreach ($j as $x) {
+          if (isset($x['id'], $chunks[$i][$x['id']]) && !empty($x['result'])) $out[$chunks[$i][$x['id']]] = $x['result'];
+        }
+      }
+      return $out;
+    }
+
+    private static function tracedPayout(?array $trace, string $w): array {
+      $value = 0.0; $sender = '';
+      if (!$trace || strtolower($trace['from'] ?? '') !== $w || !empty($trace['error'])) return [0.0, ''];
+      $walk = function ($n) use (&$walk, &$value, &$sender, $w) {
+        if (!is_array($n) || !empty($n['error'])) return;
+        $type = strtoupper($n['type'] ?? 'CALL');
+        $v = !empty($n['value']) ? self::hexToFloat($n['value']) / 1e18 : 0;
+        if ($v > 0 && strtolower($n['to'] ?? '') === $w && strtolower($n['from'] ?? '') !== $w && !in_array($type, ['DELEGATECALL', 'CALLCODE', 'STATICCALL'], true)) {
+          $value += $v; $sender = strtolower($n['from']);
+        }
+        foreach ($n['calls'] ?? [] as $c) $walk($c);
+      };
+      $walk($trace);
+      return [$value, $sender];
+    }
+
+    private static function receiptPayout(?array $rc, string $chain, string $w, array $outs): ?array {
+      if (!$rc || ($rc['status'] ?? '') === '0x0' || strtolower($rc['from'] ?? '') !== $w) return null;
+      $wrapped = $chain === 'base' ? '0x4200000000000000000000000000000000000006' : '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c';
+      $router = in_array(strtolower($rc['to'] ?? ''), self::SELL_ROUTERS, true);
+      foreach ($outs as $t) if (in_array(strtolower($t['to'] ?? ''), self::SELL_ROUTERS, true)) $router = true;
+      foreach ($rc['logs'] ?? [] as $l) if (in_array(strtolower($l['address'] ?? ''), ['0xe2ce6ab80874fa9fa2aae65d277dd6b8e65c9de0', '0x5c952063c7fc8610ffdb798152d69f0b9550762b'], true)) $router = true;
+      $direct = []; $withdrawn = 0; $lastWrapped = 0;
+      foreach ($rc['logs'] ?? [] as $l) {
+        $a = strtolower($l['address'] ?? ''); $tp = $l['topics'] ?? []; $data = $l['data'] ?? '';
+        if (strlen($data) !== 66) continue;
+        if (($tp[0] ?? '') === '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' && count($tp) === 3 && isset(CL_EVM[$chain]['quotes'][$a])) {
+          $v = self::hexToFloat($data) / pow(10, $chain === 'base' && $a !== $wrapped ? 6 : 18);
+          $from = '0x' . substr(strtolower($tp[1]), -40); $to = '0x' . substr(strtolower($tp[2]), -40);
+          if ($to === $w || $from === $w) $direct[$a] = ($direct[$a] ?? 0) + ($to === $w ? $v : 0) - ($from === $w ? $v : 0);
+          if ($a === $wrapped) $lastWrapped = $v;
+        } elseif (($tp[0] ?? '') === '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65' && $a === $wrapped) {
+          $from = '0x' . substr(strtolower($tp[1] ?? ''), -40);
+          if ($router || $from === $w) $withdrawn += self::hexToFloat($data) / 1e18;
+        }
+      }
+      foreach ($direct as $a => $v) if ($v > 0) return ['from' => strtolower($rc['to'] ?? ''), 'category' => 'erc20', 'asset' => CL_EVM[$chain]['quotes'][$a], 'value' => $v, 'rawContract' => ['address' => $a]];
+      $v = $withdrawn > 0 ? $withdrawn : ($router ? $lastWrapped : 0);
+      return $v > 0 ? ['from' => strtolower($rc['to'] ?? ''), 'category' => 'internal', 'asset' => CL_EVM[$chain]['native'], 'value' => $v, 'rawContract' => ['address' => null]] : null;
+    }
+
+    private static function enrichSells(string $chain, string $wallet, array $transfers): array {
+      $w = strtolower($wallet); $groups = [];
+      foreach ($transfers as $t) {
+        if (empty($t['hash']) || (float)($t['value'] ?? 0) <= 0) continue;
+        $groups[strtolower($t['hash'])][] = $t;
+      }
+      $candidates = []; $add = [];
+      foreach ($groups as $h => $ls) {
+        $outs = []; $incoming = false;
+        foreach ($ls as $t) {
+          if (strtolower($t['from'] ?? '') !== $w) $incoming = true;
+          elseif (!in_array($t['category'], ['external', 'internal'], true) && !isset(CL_EVM[$chain]['quotes'][strtolower($t['rawContract']['address'] ?? '')])) $outs[] = $t;
+        }
+        if (!$outs || $incoming) continue;
+        $ck = 'evm-sell1:' . $chain . ':' . $w . ':' . $h;
+        $cached = Cache::get($ck, 30 * 86400);
+        if (is_array($cached)) { if (!empty($cached['payout'])) $add[] = $cached['payout']; continue; }
+        $priority = 0;
+        foreach ($outs as $t) if (in_array(strtolower($t['to'] ?? ''), self::SELL_ROUTERS, true)) $priority = 1;
+        $candidates[(string)$h] = ['outs' => $outs, 'ck' => $ck, 'priority' => $priority, 'ts' => strtotime($ls[0]['metadata']['blockTimestamp'] ?? '') ?: 0, 'first' => $ls[0]];
+      }
+      if (!$candidates) return array_merge($transfers, $add);
+      $keys = Config::keys()['alchemy_keys'] ?? [];
+      if (!$keys) return array_merge($transfers, $add);
+      uasort($candidates, fn($a, $b) => ($b['priority'] <=> $a['priority']) ?: ($b['ts'] <=> $a['ts']));
+      $candidates = array_slice($candidates, 0, 40, true);
+      // array_slice numeric keys are reindexed; restore them below is unnecessary because the first transfer holds the hash.
+      $hashes = [];
+      foreach ($candidates as $c) $hashes[] = strtolower($c['first']['hash']);
+      $url = 'https://' . CL_EVM[$chain]['alchemy'] . '.g.alchemy.com/v2/' . $keys[0];
+      $traces = self::rpcBatches($url, $hashes, 'debug_traceTransaction');
+      $need = [];
+      foreach ($hashes as $h) {
+        $tr = $traces[$h] ?? null;
+        if (!$tr || (strtolower($tr['from'] ?? '') === $w && empty($tr['error']) && self::tracedPayout($tr, $w)[0] <= 0)) $need[] = $h;
+      }
+      $receipts = self::rpcBatches($url, $need, 'eth_getTransactionReceipt');
+      foreach ($candidates as $c) {
+        $h = strtolower($c['first']['hash']);
+        $tr = $traces[$h] ?? null; $rc = $receipts[$h] ?? null;
+        [$v, $sender] = self::tracedPayout($tr, $w);
+        $payout = null;
+        if ($v > 0) $payout = ['from' => $sender, 'category' => 'internal', 'asset' => CL_EVM[$chain]['native'], 'value' => $v, 'rawContract' => ['address' => null]];
+        elseif ($rc) {
+          $payout = self::receiptPayout($rc, $chain, $w, $c['outs']);
+          if ($tr && ($payout['category'] ?? '') === 'internal') $payout = null;
+        }
+        if ($payout) {
+          $payout += ['hash' => $h, 'to' => $w, 'blockNum' => $c['first']['blockNum'] ?? null, 'metadata' => $c['first']['metadata'] ?? [], 'uniqueId' => $h . ':recovered'];
+          $add[] = $payout;
+        }
+        if ($tr || $rc) Cache::set($c['ck'], ['payout' => $payout]);
+      }
+      return array_merge($transfers, $add);
+    }
+
     public static function tradesFromTransfers(string $chain, string $wallet, array $transfers): array {
       $w = strtolower($wallet); $byTx = [];
+      $transfers = self::removeIntermediateTransfers($chain, $wallet, $transfers);
+      $transfers = self::enrichSells($chain, $wallet, $transfers);
       foreach ($transfers as $tr) {
         $h = $tr['hash'];
         $token = strtolower($tr['rawContract']['address'] ?? '');
         $cat = $tr['category'];
         $sym = $tr['asset'] ?? '?';
         $val = (float)($tr['value'] ?? 0);
-        $isQuote = ($cat === 'external') || isset(CL_EVM[$chain]['quotes'][$token]);
-        if ($cat === 'external') { $sym = CL_EVM[$chain]['native']; $token = 'native'; }
+        $isQuote = in_array($cat, ['external', 'internal'], true) || isset(CL_EVM[$chain]['quotes'][$token]);
+        if (in_array($cat, ['external', 'internal'], true)) { $sym = CL_EVM[$chain]['native']; $token = 'native'; }
         elseif (isset(CL_EVM[$chain]['quotes'][$token])) $sym = CL_EVM[$chain]['quotes'][$token];
         $dir = strtolower($tr['from'] ?? '') === $w ? 'out' : 'in';
         $ts = isset($tr['metadata']['blockTimestamp']) ? strtotime($tr['metadata']['blockTimestamp']) : 0;

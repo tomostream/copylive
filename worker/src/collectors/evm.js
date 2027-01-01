@@ -4,11 +4,13 @@
 import { QUOTES_EVM } from "../constants.js";
 import { quoteUsdPrice } from "../prices.js";
 import { alchemyTransfers, fetchBnbWalletArchive } from "./bnb.js";
+import { enrichEvmSells, removeIntermediateTransfers } from "./evm-sells.js";
 
 export function parseAlchemyTransfers(transfers, chain, wallet, px) {
   const wLower = wallet.toLowerCase();
   const nativeSym = chain === "base" ? "ETH" : "BNB";
   const byTx = new Map();
+  transfers = removeIntermediateTransfers(transfers, wallet);
   for (const tr of transfers) {
     const hash = (tr.hash || "").toLowerCase();
     if (!hash) continue;
@@ -16,7 +18,7 @@ export function parseAlchemyTransfers(transfers, chain, wallet, px) {
     if (!val || !isFinite(val)) continue;
     const cat = tr.category || "";
     const rawAddr = (tr.rawContract?.address || "").toLowerCase();
-    const isNative = cat === "external";
+    const isNative = cat === "external" || cat === "internal";
     const addr = isNative ? "native" : rawAddr;
     const isQuote = isNative || Boolean(QUOTES_EVM[rawAddr]);
     const sym = isNative ? nativeSym : QUOTES_EVM[rawAddr] || (tr.asset || "").trim() || null;
@@ -70,10 +72,12 @@ export function parseAlchemyTransfers(transfers, chain, wallet, px) {
   return trades;
 }
 
-export async function fetchEvmWallet(walletRow, env, px) {
+export async function fetchEvmWallet(walletRow, env, px, existing = null) {
   const a = await alchemyTransfers(walletRow.chain, walletRow.address, env);
   if (a && a.transfers) {
-    const trades = parseAlchemyTransfers(a.transfers, walletRow.chain, walletRow.address, px);
+    const cleaned = removeIntermediateTransfers(a.transfers, walletRow.address);
+    const enriched = await enrichEvmSells(cleaned, walletRow.chain, walletRow.address, env, existing);
+    const trades = parseAlchemyTransfers(enriched, walletRow.chain, walletRow.address, px);
     return { trades, cursor: a.transfers[0]?.blockNum || walletRow.last_cursor, backfilled: 1 };
   }
   if (walletRow.chain === "bnb") {

@@ -338,36 +338,72 @@ export async function alchemyTransfers(chain, wallet, env) {
     const key = keys[(start + i) % keys.length];
     const host = chain === "base" ? "base-mainnet" : "bnb-mainnet";
     const url = "https://" + host + ".g.alchemy.com/v2/" + encodeURIComponent(key);
-    const all = [];
+    const call = async (params) => {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "alchemy_getAssetTransfers", params: [params] }),
+      });
+      const j = await r.json().catch(() => null);
+      return { r, j };
+    };
     let state = "ok";
-    for (const dir of ["fromAddress", "toAddress"]) {
-      try {
-        const r = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "alchemy_getAssetTransfers",
-            params: [
-              { [dir]: wallet, category: ["external", "erc20"], maxCount: "0x100", order: "desc", withMetadata: true },
-            ],
-          }),
-        });
-        const j = await r.json().catch(() => null);
+    const all = [];
+    try {
+      const responses = await Promise.all(
+        ["fromAddress", "toAddress"].map(async (dir) => {
+          const params = {
+            [dir]: wallet,
+            category: ["external", "internal", "erc20"],
+            maxCount: "0x3e8",
+            order: "desc",
+            withMetadata: true,
+          };
+          let res = await call(params);
+          const msg = String(res.j?.error?.message || "").toLowerCase();
+          if ((!res.r.ok || res.j?.error) && (msg.includes("internal") || msg.includes("category"))) {
+            res = await call({ ...params, category: ["external", "erc20"] });
+          }
+          return res;
+        })
+      );
+      for (const { r, j } of responses) {
         if (!r.ok || !j || j.error) {
           const msg = String(j?.error?.message || "").toLowerCase();
           state = r.status === 403 || msg.includes("not enabled") ? "disabled" : "error";
           break;
         }
         all.push(...(j.result?.transfers || []));
-      } catch {
-        state = "error";
-        break;
       }
+      if (state === "ok") {
+        // Incoming token spam can hide native sale proceeds; fetch those proceeds separately as well.
+        try {
+          const { r, j } = await call({
+            toAddress: wallet,
+            category: ["internal"],
+            maxCount: "0x3e8",
+            order: "desc",
+            withMetadata: true,
+          });
+          if (r.ok && j && !j.error) {
+            const seen = new Set(all.map((t) => t.uniqueId).filter(Boolean));
+            for (const t of j.result?.transfers || []) {
+              if (!t.uniqueId || !seen.has(t.uniqueId)) {
+                all.push(t);
+                if (t.uniqueId) seen.add(t.uniqueId);
+              }
+            }
+          }
+        } catch {
+          // Receipt and trace fallback recover missing sale proceeds.
+        }
+      }
+    } catch {
+      state = "error";
     }
     if (state === "ok") {
       alchemyOff.delete(chain);
+      all.sort((a, b) => Number(BigInt(b.blockNum || 0)) - Number(BigInt(a.blockNum || 0)));
       return { transfers: all };
     }
     if (state === "disabled") disabled++;

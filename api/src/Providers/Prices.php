@@ -357,7 +357,7 @@ final class Prices
               for ($page = 0; $page < 4 && ($active['fromAddress'] || $active['toAddress']) && microtime(true) - $t0 < 45; $page++) {
                 foreach (['fromAddress','toAddress'] as $dir) {
                   if (!$active[$dir]) continue;
-                  $params = [$dir => $w, 'category' => ['external','erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true];
+                  $params = [$dir => $w, 'category' => ['external','internal','erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true];
                   if ($pages[$dir]) $params['pageKey'] = $pages[$dir];
                   $res = Http::rpc($url, 'alchemy_getAssetTransfers', [$params]);
                   if ($res === null) { $deep['error'] = true; $active[$dir] = false; continue; }
@@ -443,7 +443,7 @@ final class Prices
             if ($ak === '' || Cache::get('evm:base:' . strtolower($w), 120) !== null) continue;
             foreach (['fromAddress','toAddress'] as $dir) $reqs['base:' . $w . ':' . $dir] = [
               'url' => 'https://' . CL_EVM['base']['alchemy'] . '.g.alchemy.com/v2/' . $ak,
-              'post' => ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'alchemy_getAssetTransfers', 'params' => [[$dir => $w, 'category' => ['external','erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true]]],
+              'post' => ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'alchemy_getAssetTransfers', 'params' => [[$dir => $w, 'category' => ['external','internal','erc20'], 'maxCount' => '0x3e8', 'order' => 'desc', 'withMetadata' => true]]],
             ];
           }
         }

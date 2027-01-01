@@ -245,7 +245,8 @@ async function collectWallets(env, wallets, px, _now) {
         const w = queue[index++];
         try {
           w.trade_count = counts.get(w.streamer_id + "|" + w.chain + "|" + String(w.address).toLowerCase()) || 0;
-          const res = w.chain === "solana" ? await fetchSolanaWallet(w, env, px) : await fetchEvmWallet(w, env, px);
+          const res =
+            w.chain === "solana" ? await fetchSolanaWallet(w, env, px) : await fetchEvmWallet(w, env, px, existing);
           results.push({ w, res });
         } catch (e) {
           console.error("Collect failed", w.chain, e?.message || String(e));
