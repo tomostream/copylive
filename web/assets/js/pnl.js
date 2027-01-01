@@ -126,8 +126,9 @@ export function noDataText(r) {
   if (!r) return state.overview && state.overview.pending ? "Loading trades…" : "—";
   if (r.status === "loading") return "Loading trades…";
   if (r.status === "no_wallet") return "No public wallet";
-  if (r.status === "unverified_wallet") return "Wallet not verified";
-  if (r.status === "unavailable") return "Trade data unavailable";
+  if (r.status === "unverified_wallet") return "No recent onchain trades";
+  if (r.status === "unavailable") return "No recent onchain trades";
+  if (r.status === "no_recent") return "No recent onchain trades";
   return "";
 }
 const d1PnlCache = new Map();

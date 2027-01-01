@@ -4,6 +4,7 @@
 import { corsHeaders, jsonRes } from "./constants.js";
 import { handleStreamerFeed } from "./routes/feed.js";
 import { handleTicker } from "./routes/ticker.js";
+import { handleOverviewData } from "./routes/overview.js";
 import { collectLiveStatus } from "./collectors/live.js";
 import {
   collectAllWallets,
@@ -41,6 +42,10 @@ export default {
 
       if (path === "/api/ticker" && req.method === "GET") {
         return handleTicker(env, req);
+      }
+
+      if (path === "/api/overview-data" && req.method === "GET") {
+        return handleOverviewData(env, req);
       }
 
       if (path === "/api/pnl" && req.method === "GET") {

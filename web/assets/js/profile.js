@@ -450,11 +450,11 @@ export function initProfile() {
         (r.status === "no_wallet"
           ? "No public wallet"
           : r.status === "unverified_wallet"
-            ? "Wallet not verified"
+            ? "No recent onchain trades"
             : r.status === "loading"
               ? "Loading…"
-              : r.status === "unavailable"
-                ? "Unavailable"
+              : r.status === "unavailable" || r.status === "no_recent"
+                ? "No recent onchain trades"
                 : "");
       const last =
         r && r.lastToken

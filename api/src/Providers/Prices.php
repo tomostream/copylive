@@ -404,7 +404,120 @@ final class Prices
       return ['trades' => $out, 'lastBuy' => $lastBuy, 'wallets' => $wallets, 'chain' => $chain, 'error' => $err, 'fallback' => (bool)array_filter($out, fn($t) => $t['chain'] !== $chain)];
     }
 
+    // Overview computed from the trades stored in D1 by the collector.
+    public static function overviewFromD1(): ?array {
+      $cached = Cache::get('overview-d1', 60);
+      if (is_array($cached) && ($cached['version'] ?? 0) === 5) return $cached;
+      $body = Http::request('https://copylive-collector.gooddevweb3.workers.dev/api/overview-data', null, ['Origin: https://copylive.fun'], 15);
+      $d1 = $body ? json_decode($body, true) : null;
+      if (!is_array($d1) || !isset($d1['trades']) || !is_array($d1['trades']) || !empty($d1['error'])) {
+        $stale = Cache::get('overview-d1', 86400);
+        return is_array($stale) && ($stale['version'] ?? 0) === 5 ? $stale : null;
+      }
+      $byId = [];
+      foreach ($d1['trades'] as $t) {
+        if (!is_array($t) || count($t) < 10) continue;
+        $chain = (string)$t[1];
+        $tx = (string)$t[9];
+        $byId[(string)$t[0]][] = [
+          'chain' => $chain, 'side' => (string)$t[2], 'mint' => (string)$t[3], 'symbol' => $t[4] !== null ? (string)$t[4] : null, 'icon' => null,
+          'amount' => (float)$t[5], 'quoteSymbol' => $t[6] !== null ? (string)$t[6] : null, 'quoteAmount' => (float)$t[7], 'time' => (int)$t[8],
+          'tx' => $tx,
+          'txUrl' => ($chain === 'solana' ? 'https://solscan.io/tx/' : ($chain === 'base' ? 'https://basescan.org/tx/' : 'https://bscscan.com/tx/')) . $tx,
+          'signed' => true,
+        ];
+      }
+      $walletCount = is_array($d1['wallets'] ?? null) ? $d1['wallets'] : [];
+      $now = time();
+      $since = $now - 86400;
+      $since7 = $now - 7 * 86400;
+      $windows = ['24h' => 86400, '7d' => 7 * 86400, '30d' => 30 * 86400, 'all' => 100 * 365 * 86400];
+      $trends = ['24h' => [], '7d' => [], '30d' => []];
+      $recap = []; $trend = []; $pnl = [];
+      $px = self::nativePrices();
+      foreach (Streamers::all() as $s) {
+        $trades = $byId[$s['id']] ?? [];
+        usort($trades, fn($a, $b) => $b['time'] <=> $a['time']);
+        $hasWallet = (bool)($s['wallets']['solana'] || $s['wallets']['evm'] || !empty($walletCount[$s['id']]));
+        $row = ['id' => $s['id'], 'pnl' => null, 'trades24h' => null, 'lastTrade' => null, 'top' => [], 'status' => 'ok', 'windows' => []];
+        if (!$hasWallet) {
+          $row['status'] = 'no_wallet';
+          $pnl[] = $row;
+          continue;
+        }
+        if (!$trades) {
+          $row['status'] = 'no_recent';
+          foreach ($windows as $wn => $secs) $row['windows'][$wn] = self::windowStats([], $now - $secs, $px);
+          $row['trades24h'] = 0;
+          $pnl[] = $row;
+          continue;
+        }
+        foreach ($windows as $wn => $secs) {
+          $row['windows'][$wn] = self::windowStats($trades, $now - $secs, $px);
+          if ($wn === 'all') continue;
+          foreach ($trades as $t) {
+            if ($t['time'] < $now - $secs || $t['side'] !== 'buy') continue;
+            $k = $t['chain'] . ':' . strtolower($t['mint']);
+            if (!isset($trends[$wn][$k])) $trends[$wn][$k] = self::tok($t) + ['buyers' => [], 'buys' => 0, 'lastBuy' => 0, 'buyVolume' => 0.0, 'pricedBuys' => 0, 'firstId' => $s['id'], 'firstName' => $s['name'], 'firstBuy' => $t['time']];
+            $tr = &$trends[$wn][$k];
+            $tr['buyers'][$s['id']] = $s['name']; $tr['buys']++; $tr['lastBuy'] = max($tr['lastBuy'], $t['time']);
+            $usd = self::tradeUsd($t, $px);
+            if ($usd !== null) { $tr['buyVolume'] += $usd; $tr['pricedBuys']++; }
+            if ($t['time'] < $tr['firstBuy']) { $tr['firstBuy'] = $t['time']; $tr['firstId'] = $s['id']; $tr['firstName'] = $s['name']; }
+            unset($tr);
+          }
+        }
+        $row['lastToken'] = null;
+        $row['lastBuy'] = null;
+        foreach ($trades as $lt) if ($lt['side'] === 'buy') { $row['lastBuy'] = self::tok($lt) + ['time' => $lt['time'], 'side' => 'buy']; break; }
+        $lt = $trades[0];
+        $row['lastToken'] = self::tok($lt) + ['time' => $lt['time'], 'side' => $lt['side']];
+        $c = self::realized($trades, $since, $px);
+        $row['pnl'] = $c['pnl']; $row['trades24h'] = $c['trades24h'];
+        $row['lastTrade'] = (int)$lt['time'];
+        if ($lt['time'] < $now - 30 * 86400) $row['status'] = 'no_recent';
+        $byMint = [];
+        foreach ($trades as $t) {
+          if ($t['time'] < $since) continue;
+          $k = $t['chain'] . ':' . strtolower($t['mint']);
+          if (!isset($byMint[$k])) $byMint[$k] = ['chain' => $t['chain'], 'mint' => $t['mint'], 'symbol' => $t['symbol'], 'icon' => $t['icon'] ?? null, 'trades' => 0];
+          $byMint[$k]['trades']++;
+          if ($t['side'] === 'buy') {
+            if (!isset($trend[$k])) $trend[$k] = ['chain' => $t['chain'], 'mint' => $t['mint'], 'symbol' => $t['symbol'], 'icon' => $t['icon'] ?? null, 'buyers' => [], 'buys' => 0, 'lastBuy' => 0];
+            $trend[$k]['buyers'][$s['id']] = $s['name']; $trend[$k]['buys']++; $trend[$k]['lastBuy'] = max($trend[$k]['lastBuy'], $t['time']);
+          }
+        }
+        usort($byMint, fn($a, $b) => $b['trades'] <=> $a['trades']);
+        $row['top'] = array_slice(array_values($byMint), 0, 3);
+        foreach (self::roundTrips($trades, $since7) as $rt) { $rt['streamer'] = $s['id']; $rt['streamerName'] = $s['name']; $recap[] = $rt; }
+        $pnl[] = $row;
+      }
+      $tl = [];
+      foreach ($trend as $t) { $t['streamers'] = array_values($t['buyers']); $t['buyerIds'] = array_keys($t['buyers']); $t['buyerCount'] = count($t['buyers']); unset($t['buyers']); $tl[] = $t; }
+      usort($tl, fn($a, $b) => ($b['buyerCount'] <=> $a['buyerCount']) ?: ($b['buys'] <=> $a['buys']) ?: ($b['lastBuy'] <=> $a['lastBuy']));
+      usort($recap, fn($a, $b) => $b['pct'] <=> $a['pct']);
+      $tw = [];
+      foreach ($trends as $wn => $items) {
+        $arr = [];
+        foreach ($items as $t) {
+          $t['streamers'] = array_values($t['buyers']); $t['buyerIds'] = array_keys($t['buyers']); $t['buyerCount'] = count($t['buyers']); unset($t['buyers']);
+          $t['buyVolume'] = $t['pricedBuys'] ? round($t['buyVolume'], 2) : null; unset($t['pricedBuys']);
+          $arr[] = $t;
+        }
+        usort($arr, fn($a, $b) => ($b['buyerCount'] <=> $a['buyerCount']) ?: ($b['buyVolume'] <=> $a['buyVolume']) ?: ($b['buys'] <=> $a['buys']));
+        $tw[$wn] = array_slice($arr, 0, 30);
+      }
+      $withWallet = 0;
+      foreach (Streamers::all() as $s) if ($s['wallets']['solana'] || $s['wallets']['evm']) $withWallet++;
+      $progress = ['phase' => 'wallets', 'done' => $withWallet, 'total' => $withWallet, 'pending' => 0];
+      $out = ['progress' => $progress, 'pnl' => $pnl, 'trending' => $tw['7d'] ?: $tl, 'trendingWindows' => $tw, 'recap' => array_slice($recap, 0, 60), 'prices' => $px, 'window' => '7d', 'updated' => $now, 'pending' => 0, 'source' => 'd1', 'version' => 5];
+      Cache::set('overview-d1', $out);
+      return $out;
+    }
+
     public static function overview(bool $force = false): array {
+      $fromD1 = self::overviewFromD1();
+      if ($fromD1 !== null) return $fromD1;
       $cached = Cache::get('overview2', 180);
       if ($cached !== null && !$force && empty($cached['pending']) && ($cached['version'] ?? 0) === 4) return $cached;
       $lock = Cache::dir() . '/overview2.lock';
