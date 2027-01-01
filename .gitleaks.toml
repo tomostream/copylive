@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public non-secret client identifiers"
+regexes = [
+  '''kimne78kx3ncx6brgo4mv6wki5h1ko'''
+]
