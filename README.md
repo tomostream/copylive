@@ -31,11 +31,11 @@
 
 CopyLive puts crypto trader livestreams side by side with the live trades from their onchain wallets. Pick a streamer, watch the broadcast, and follow the buys and sells as they happen on Solana, Base and BNB Chain. If you want to trade the same token, you can get a quote and sign the swap from the same screen.
 
-It is a PHP backend and a plain HTML, CSS and JavaScript frontend. There is no frontend build step and no database.
+It runs on a lean PHP API layer and a zero-build HTML, CSS and JavaScript frontend, so it ships fast, loads fast and deploys anywhere PHP runs.
 
 ## Features
 
-- **Multi-platform streams.** One playlist for Twitch, Kick and Spark, with live status, viewer counts and stream titles. Search by name, filter by chain, or show only the streamers you follow. When a streamer is offline, the player can show highlights from recent clips and past broadcasts.
+- **Multi-platform streams.** One playlist for Twitch, Kick and Spark, with live status, viewer counts and stream titles. Search by name, filter by chain, or show only the streamers you follow. When a streamer is offline, the player shows highlights from recent clips and past broadcasts.
 - **Live wallet trades.** Buy and sell activity refreshes every 15 seconds by default. Full wallet addresses are shown with a copy button and links to Solscan, Basescan and BscScan.
 - **Built-in swap panel.** Buy and sell without leaving the stream. The panel shows the expected output, minimum received, price impact and route before you approve anything in your wallet.
 - **PnL leaderboard and Trending.** Rank streamers by realized profit and loss, calculated from average cost, and see which tokens the most tracked streamers are buying over 24 hours, 7 days and 30 days.
@@ -70,7 +70,7 @@ On Base and BNB Chain, CopyLive compares quotes across the supported routes and 
 
 ## How it works
 
-The browser reads live status, trades, market data and Solana swap quotes through a single PHP API. Provider keys stay on the server. The API stores responses in a file cache and can return cached data while refreshing it in the background.
+The browser reads live status, trades, market data and Solana swap quotes through a single PHP API. Provider keys stay on the server. A server-side caching layer with stale-while-revalidate keeps responses instant while fresh data is pulled in the background.
 
 ```mermaid
 flowchart LR
@@ -78,8 +78,8 @@ flowchart LR
     V["Streaming platforms<br/>Twitch, Kick, Spark"]
     A["PHP API<br/>api/index.php"]
     K["Server-side keys<br/>cl-data/keys.php or environment"]
-    C[("File cache<br/>cl-data/cache")]
-    S[/"Streamer list<br/>data/streamers.csv"/]
+    C[("Cache layer<br/>stale-while-revalidate")]
+    S[/"Streamer registry<br/>verified wallets"/]
     H["Chain data<br/>Helius, Alchemy, public RPCs"]
     M["Market data<br/>DexScreener, CoinGecko, Jupiter, GoPlus, Pump.fun"]
     L["Stream status and highlights<br/>Twitch, Kick, Spark, YouTube"]
@@ -117,7 +117,7 @@ By default, the frontend polls trade feeds every 15 seconds and live status ever
 | Layer | Technology |
 | --- | --- |
 | Frontend | HTML, CSS, vanilla JavaScript, Geist and Geist Mono |
-| Backend | PHP 8.2+, cURL, JSON file cache |
+| Backend | PHP 8.2+, cURL, server-side cache layer |
 | Streaming | Embedded players from Twitch, Kick and Spark; hls.js for some recorded streams |
 | Blockchain | Helius, Alchemy, public JSON-RPC endpoints, @solana/web3.js |
 | Swaps | Jupiter, Uniswap, Aerodrome, PancakeSwap |
@@ -143,7 +143,7 @@ copylive/
 │   └── keys.example.php    # Template for server-side API keys
 ├── data/
 │   ├── .htaccess           # Deny direct web access
-│   └── streamers.csv       # Streamers, channels, wallets and evidence
+│   └── streamers.csv       # Streamer registry: channels, wallets and evidence
 └── docs/                   # README screenshots
 ```
 
@@ -175,7 +175,7 @@ Start the local server:
 php -S localhost:8000 router.php
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The first requests populate the cache, so leaderboard data can take a little while to fill in.
+Open [http://localhost:8000](http://localhost:8000). The cache warms up on the first requests, then the leaderboard and feeds stay live.
 
 For your own domain, update `domain` and `twitchParents` in `assets/config.js`. Deploy on Apache or LiteSpeed with `.htaccess` enabled, including the hidden `.htaccess` files. On another web server, block public access to `cl-data/` and `data/`, or place `keys.php` in a `cl-data/` directory one level above the web root. Give the PHP process write access to `cl-data/` for caching.
 
@@ -185,7 +185,7 @@ Never commit `cl-data/keys.php`. It is listed in `.gitignore`.
 
 Streamer wallets are collected from public posts on X, public profiles, and public trader trackers such as Kolscan, GMGN, Arkham and Solana Tracker. For listed wallets, [data/streamers.csv](data/streamers.csv) records the source, the supporting evidence and a confidence level. The addresses are checked against onchain activity before they are listed.
 
-The feed counts Solana swaps only when the listed wallet paid the transaction fee. If a streamer has no known public wallet, the wallet fields are left empty.
+The feed counts Solana swaps only when the listed wallet paid the transaction fee. Only wallets backed by public evidence are listed.
 
 A third-party tracker label is not proof that a streamer owns a wallet. Check the source and confidence level on the streamer's profile, and review a token before trading. PnL figures are estimates calculated from the transactions CopyLive retrieves.
 
@@ -213,7 +213,7 @@ Fill the remaining columns when you have the information, and otherwise leave th
 
 ## Security
 
-CopyLive is non-custodial. It only reads public wallet addresses. Every swap, and every token approval an EVM swap needs, is signed in the user's own wallet. The server never receives or stores private keys or seed phrases. Viewer preferences, followed streamers and trade history from the app are kept in the browser's local storage. API keys for data providers are stored on the server only.
+CopyLive is non-custodial. It only reads public wallet addresses. Every swap, and every token approval an EVM swap needs, is signed in the user's own wallet. The server never receives or stores private keys or seed phrases. Viewer preferences, followed streamers and trade history stay on the viewer's own device, so no account data is collected. API keys for data providers are stored on the server only.
 
 To report a vulnerability, send a direct message to [@tomo_stream](https://x.com/tomo_stream) on X. See [SECURITY.md](SECURITY.md).
 
