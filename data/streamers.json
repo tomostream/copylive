@@ -2439,5 +2439,75 @@
       "x": 1563,
       "streaming": 22
     }
+  },
+  {
+    "id": "maze7",
+    "name": "Maze7",
+    "handle": "MazeCCC",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/maze7",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "maze7",
+        "url": "https://www.twitch.tv/maze7"
+      }
+    ],
+    "avatar": null,
+    "chains": [
+      "solana"
+    ],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "7j7AA3HZR2zEjwAQEKPFh2qucLY4fqZpB9iodf39w8xW",
+        "source": "public",
+        "evidence_url": "https://www.twitch.tv/maze7",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/MazeCCC",
+      "twitch": "https://www.twitch.tv/maze7"
+    },
+    "followers": {
+      "x": 6603,
+      "streaming": 6845
+    }
+  },
+  {
+    "id": "bravovlr",
+    "name": "bravoVLR",
+    "handle": "bravoVLR",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/bravovlr",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "bravovlr",
+        "url": "https://www.twitch.tv/bravovlr"
+      }
+    ],
+    "avatar": null,
+    "chains": [
+      "solana"
+    ],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "3ZDX6sSqzHDFFk7bViD26SsJxGLQVLUAzyqJJ5PVsxoo",
+        "source": "public",
+        "evidence_url": "https://www.twitch.tv/bravovlr",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/bravoVLR",
+      "twitch": "https://www.twitch.tv/bravovlr"
+    },
+    "followers": {
+      "x": 278,
+      "streaming": 1013
+    }
   }
 ]
