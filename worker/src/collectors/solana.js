@@ -213,7 +213,80 @@ function solCursor(c) {
   return null;
 }
 
+// Use Helius RPC as the primary source because it returns only token activity and
+// remains available when the Enhanced Transactions endpoint is rate limited.
 export async function fetchSolanaWallet(walletRow, env, px) {
+  if (!env.HELIUS_API_KEY) return fetchSolanaEnhanced(walletRow, env, px);
+  const wallet = walletRow.address;
+  const prev = solCursor(walletRow.last_cursor);
+  const known = Number(walletRow.trade_count || 0);
+  const lastPolled = Number(walletRow.last_polled_at || 0);
+  const incremental = !!(prev && prev.rpc && prev.done && lastPolled);
+  const trades = new Map();
+  let paginationToken = null;
+  let pages = 0;
+  const started = Date.now();
+  try {
+    do {
+      const filters = { status: "succeeded", tokenTransfer: { direction: "any" } };
+      if (incremental) filters.blockTime = { gte: lastPolled - 300 };
+      const options = {
+        transactionDetails: "full",
+        limit: pages === 0 ? 50 : 30,
+        sortOrder: "desc",
+        encoding: "json",
+        maxSupportedTransactionVersion: 1,
+        filters,
+      };
+      if (paginationToken) options.paginationToken = paginationToken;
+      const r = await heliusFetch("https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(env.HELIUS_API_KEY), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "getTransactionsForAddress",
+          params: [wallet, options],
+        }),
+      });
+      if (!r.ok) throw new Error("Helius RPC failed: " + r.status);
+      const j = await r.json();
+      if (!Array.isArray(j?.result?.data)) throw new Error("Helius filtered RPC unavailable");
+      const data = j.result.data;
+      const txs = data
+        .map((x) => convertRaw(x, wallet))
+        .filter((t) => t.signature && t.feePayer === wallet)
+        // The wallet paid for these transactions; classify token-to-token exchanges as well.
+        .map((t) => ({ ...t, type: "SWAP" }));
+      for (const t of parseHeliusSwaps(txs, wallet, px)) trades.set(t.tx_sig, t);
+      paginationToken = data.length ? j.result.paginationToken || null : null;
+      pages++;
+      if (incremental && data.length < options.limit) break;
+      if (!incremental && trades.length >= 40) break;
+      if (data.length < options.limit) break;
+    } while (paginationToken && pages < (incremental ? 3 : 2) && Date.now() - started < 12000);
+  } catch (e) {
+    console.error("Filtered Solana lookup failed", e?.message || String(e));
+    if (!trades.size) return fetchSolanaEnhanced(walletRow, env, px);
+    return {
+      trades: [...trades.values()].sort((a, b) => b.ts - a.ts),
+      cursor: walletRow.last_cursor,
+      backfilled: walletRow.backfilled_to,
+      failed: true,
+    };
+  }
+
+  // A wallet with no direct token transfers may still have trades through token accounts
+  // or transactions parsed by the enhanced API. Preserve that existing fallback.
+  if (!incremental && !trades.size && known === 0) return fetchSolanaEnhanced(walletRow, env, px);
+  return {
+    trades: [...trades.values()].sort((a, b) => b.ts - a.ts),
+    cursor: "sol2|" + JSON.stringify({ rpc: true, done: true, scans: Math.min((prev?.scans || 0) + 1, 5) }),
+    backfilled: 1,
+  };
+}
+
+async function fetchSolanaEnhanced(walletRow, env, px) {
   const empty = { trades: [], cursor: walletRow.last_cursor, backfilled: walletRow.backfilled_to };
   if (!env.HELIUS_API_KEY) return empty;
   const wallet = walletRow.address;

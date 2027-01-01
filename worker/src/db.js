@@ -205,7 +205,7 @@ export async function collectAllWallets(env, { budgetMs = 100000, backfillOnly =
     }
   };
   await Promise.all([
-    ...Array.from({ length: 2 }, () => run(solChunks)),
+    ...Array.from({ length: 3 }, () => run(solChunks)),
     ...Array.from({ length: 3 }, () => run(evmChunks)),
   ]);
   return { walletsPolled: polled, tradesProcessed: processed, totalWallets: wallets.length, errors };
