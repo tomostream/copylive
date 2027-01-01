@@ -4,5 +4,7 @@ useDefault = true
 [allowlist]
 description = "Public non-secret client identifiers"
 regexes = [
-  '''kimne78kx3ncx6brgo4mv6wki5h1ko'''
+  '''kimne78kx3ncx6brgo4mv6wki5h1ko''',
+  # Public Solana USDC mint address
+  '''EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'''
 ]
