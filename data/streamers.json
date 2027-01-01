@@ -1887,6 +1887,13 @@
         "source": "gmgn",
         "evidence_url": "https://gmgn.ai/profile/dwi798140991841?chain=sol",
         "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x34247586cef8541c56c95e6053a61389b5f2c719",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/EAGEL",
+        "confidence": "high"
       }
     ],
     "socials": {
