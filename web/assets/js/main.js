@@ -1,3 +1,4 @@
+import { initHomeBackground } from "./home-background.js";
 /**
  * CopyLive application entry point: wires global UI events, initializes modules,
  * and starts live streamer and trade polling.
@@ -259,7 +260,7 @@ const initialPick = initialWelcomeSelection();
 if (initialPick) swPreload(initialPick, !!initialStreamer);
 loadStreamers();
 setInterval(loadStreamers, C.refresh.liveMs);
-setInterval(() => loadTrades(true), C.refresh.tradesMs);
+setInterval(() => { if (!document.hidden && state.selected) loadTrades(true); }, C.refresh.tradesMs);
 setInterval(() => {
   document.querySelectorAll("#feedList .trade").forEach((row) => {
     const t = state.trades[+row.dataset.i];
@@ -277,4 +278,5 @@ setInterval(() => {
 
 initTicker();
 initWelcome(selectStreamer);
+initHomeBackground();
 initWelcomeNavigation();
