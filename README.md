@@ -37,6 +37,24 @@ CopyLive pairs live broadcasts from verified crypto traders (Twitch, Kick, YouTu
 
 ---
 
+## Screenshots
+
+### Trades and swaps
+
+![CopyLive trades and swap panel](docs/trades-and-swap.png)
+
+### PnL
+
+![CopyLive PnL leaderboard](docs/pnl.png)
+
+### Streamer profile
+
+![CopyLive streamer profile](docs/profile.png)
+
+### Mobile
+
+<img src="docs/mobile.png" alt="CopyLive mobile wallet trades" width="390">
+
 ## Architecture
 
 ```mermaid
