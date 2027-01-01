@@ -439,6 +439,12 @@
     font-size: 12px !important;
   }
 
+  /* Hide duplicate LIVE/platform bar inside player on mobile (shown in 1-line stage header) */
+  #player .lp-controls:has(.lp-spark-meta),
+  #player .lp-spark-meta {
+    display: none !important;
+  }
+
   /* Disable ad mini-player displacement on mobile */
   #player .lp-mini,
   #player .lp-ad-mini {
