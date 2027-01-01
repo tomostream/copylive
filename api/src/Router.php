@@ -19,7 +19,7 @@ final class Router
         'streamers' => 45,
         'trades' => 12,
         'highlights' => 900,
-        'overview' => 180,
+        'overview' => 60,
         'balances' => 20,
     ];
 

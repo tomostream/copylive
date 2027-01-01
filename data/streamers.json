@@ -14,7 +14,15 @@
     ],
     "avatar": null,
     "chains": ["solana"],
-    "wallets": [],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "AVAZvHLR2PcWpDf8BXY4rVxNHYRBytycHkcB5z5QNXYm",
+        "source": "kolexplorer",
+        "evidence_url": "https://kolexplorer.com/kol/ansem",
+        "confidence": "medium"
+      }
+    ],
     "socials": {
       "x": "https://x.com/blknoiz06",
       "kick": "https://kick.com/ansem"
