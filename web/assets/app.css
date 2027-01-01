@@ -7519,7 +7519,7 @@ body.welcome-mode .welcome-feed {
   justify-content: center;
   gap: 8px;
   margin-bottom: 16px;
-  color: #aab3bf;
+  color: #b8c0ca;
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
@@ -7700,5 +7700,68 @@ body.welcome-mode.welcome-trade .stage #tradeDock {
 @media (max-width: 768px) {
   body.welcome-mode[data-m-view][data-m-sub] .layout > .feed {
     display: none !important;
+  }
+}
+
+/* Home background: montage of public CopyLive streamer clips */
+.welcome-stage {
+  position: relative;
+  isolation: isolate;
+}
+.home-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  background: #0a0c0f;
+}
+.home-background-video {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  object-fit: cover;
+  filter: blur(1.5px) saturate(0.95);
+  opacity: 0.9;
+}
+.home-background-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(10, 12, 15, 0.32) 0%,
+      rgba(10, 12, 15, 0.46) 55%,
+      rgba(10, 12, 15, 0.78) 100%
+    ),
+    linear-gradient(180deg, rgba(10, 12, 15, 0.18), rgba(10, 12, 15, 0.05) 50%, rgba(10, 12, 15, 0.25));
+}
+.welcome-inner {
+  position: relative;
+  z-index: 1;
+}
+.welcome-title {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+.welcome-stage .welcome-lead,
+.welcome-hint,
+.welcome-kicker {
+  color: #c0c8d2;
+}
+.welcome-card {
+  background: rgba(15, 18, 22, 0.86);
+  border-color: rgba(233, 237, 242, 0.15);
+}
+.welcome-card p {
+  color: #b8c0ca;
+}
+@media (max-width: 768px) {
+  .home-background {
+    border-radius: 0;
+  }
+  .home-background-shade {
+    background: linear-gradient(180deg, rgba(10, 12, 15, 0.48), rgba(10, 12, 15, 0.56) 55%, rgba(10, 12, 15, 0.94));
   }
 }

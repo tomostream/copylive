@@ -1,3 +1,4 @@
+import { initHomeBackground } from "./home-background.js";
 /**
  * CopyLive application entry point: wires global UI events, initializes modules,
  * and starts live streamer and trade polling.
@@ -277,4 +278,5 @@ setInterval(() => {
 
 initTicker();
 initWelcome(selectStreamer);
+initHomeBackground();
 initWelcomeNavigation();
