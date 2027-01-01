@@ -498,14 +498,14 @@ final class Swap
           if (is_array($combined)) return ['quote' => $combined];
           $quoteError = null;
           try {
-            $q = self::kyberQuote($chain, $token, $side, $amount);
+            $q = self::lifi($chain, $token, $side, $amount, $slip);
           } catch (RuntimeException $e) {
             $quoteError = $e;
             $q = null;
           }
           if (!$q) {
             try {
-              $q = self::lifi($chain, $token, $side, $amount, $slip);
+              $q = self::kyberQuote($chain, $token, $side, $amount);
             } catch (RuntimeException $e) {
               $quoteError = $e;
             }
