@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#ffffff"/><svg viewBox="9 0 114.445 114.445" fill="none" xmlns="http://www.w3.org/2000/svg" x="18" y="18" width="64" height="64">
+<path d="M66.2225 85.8336C50.4148 85.8336 37.6113 73.0301 37.6113 57.2224C37.6113 41.4147 50.4148 28.6112 66.2225 28.6112C80.385 28.6112 92.1395 38.9351 94.4045 52.4539H123.23C120.798 23.0797 96.2166 0 66.2225 0C34.6309 0 9.00006 25.6309 9.00006 57.2224C9.00006 88.814 34.6309 114.445 66.2225 114.445C96.2166 114.445 120.798 91.3652 123.23 61.991H94.4045C92.1395 75.5098 80.385 85.8336 66.2225 85.8336Z" fill="url(#coinbase_wallet_mark)"/>
+<defs>
+<linearGradient id="coinbase_wallet_mark" x1="23.5362" y1="-1.38662e-06" x2="123.801" y2="100.321" gradientUnits="userSpaceOnUse">
+<stop offset="0.0347609" stop-color="#0000FF"/>
+<stop offset="0.434698" stop-color="#00C4FF"/>
+<stop offset="0.717349" stop-color="#00FFFF"/>
+<stop offset="1" stop-color="#FFEE7D"/>
+</linearGradient>
+</defs>
+</svg>
+</svg>

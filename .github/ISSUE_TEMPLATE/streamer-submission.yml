@@ -1,0 +1,63 @@
+name: Streamer submission
+description: Suggest a crypto trader livestreamer, or correct an existing entry
+title: "[Streamer]: "
+labels: ["streamer"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can also open a pull request that edits `data/streamers.csv`. Only submit public wallet addresses and include a public source.
+  - type: input
+    id: name
+    attributes:
+      label: Streamer name
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Streaming platform
+      options:
+        - Twitch
+        - Kick
+        - Spark
+    validations:
+      required: true
+  - type: input
+    id: channel
+    attributes:
+      label: Channel URL
+    validations:
+      required: true
+  - type: input
+    id: x
+    attributes:
+      label: X profile
+      placeholder: https://x.com/handle
+  - type: checkboxes
+    id: chains
+    attributes:
+      label: Chains traded
+      options:
+        - label: Solana
+        - label: Base
+        - label: BNB Chain
+  - type: textarea
+    id: solana
+    attributes:
+      label: Solana wallets
+      description: Full public addresses, one per line. Leave empty if unknown.
+  - type: textarea
+    id: evm
+    attributes:
+      label: EVM wallets
+      description: Full public addresses for Base or BNB Chain, one per line. Leave empty if unknown.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Public evidence for the wallets
+      description: Links to public posts or profiles that connect the wallet addresses to the streamer.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes

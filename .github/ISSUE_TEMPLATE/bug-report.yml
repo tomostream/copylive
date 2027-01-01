@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a problem with CopyLive
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include private keys, seed phrases or API keys. Report security vulnerabilities privately through an X direct message to [@tomo_stream](https://x.com/tomo_stream).
+  - type: dropdown
+    id: chain
+    attributes:
+      label: Chain
+      options:
+        - Not chain-specific
+        - Solana
+        - Base
+        - BNB Chain
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page URL
+      placeholder: https://copylive.fun/?s=hien
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and wallet
+      placeholder: Chrome on Windows, Phantom
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Attach screenshots if they help explain the problem.

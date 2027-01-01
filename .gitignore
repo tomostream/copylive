@@ -1,0 +1,32 @@
+# Server-side credentials and runtime data
+cl-data/*
+!cl-data/.htaccess
+!cl-data/keys.example.php
+**/keys.php
+.env
+.env.*
+*.pem
+*.key
+
+# Caches, logs and local runtime files
+cache/
+caches/
+*.log
+*.lock
+*.sqlite
+*.sqlite3
+
+# Deployment files and archives
+deploy_hostinger.py
+*deploy*.py
+*.zip
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+node_modules/
+__pycache__/
