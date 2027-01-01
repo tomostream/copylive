@@ -1,0 +1,2443 @@
+[
+  {
+    "id": "ansem",
+    "name": "Ansem",
+    "handle": "blknoiz06",
+    "platform": "kick",
+    "channel_url": "https://kick.com/ansem",
+    "channels": [
+      {
+        "platform": "kick",
+        "channel": "ansem",
+        "url": "https://kick.com/ansem"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [],
+    "socials": {
+      "x": "https://x.com/blknoiz06",
+      "kick": "https://kick.com/ansem"
+    },
+    "followers": {
+      "x": 1433723,
+      "streaming": 6312
+    }
+  },
+  {
+    "id": "cented",
+    "name": "Cented",
+    "handle": "Cented7",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/cented",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "cented",
+        "url": "https://www.twitch.tv/cented"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@cented1189",
+        "url": "https://www.youtube.com/@cented1189"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Cented7",
+      "twitch": "https://www.twitch.tv/cented",
+      "youtube": "https://www.youtube.com/@cented1189"
+    },
+    "followers": {
+      "x": 818046,
+      "streaming": 358334
+    }
+  },
+  {
+    "id": "megga",
+    "name": "Megga",
+    "handle": "Megga",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/megga",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "megga",
+        "url": "https://www.twitch.tv/megga"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@Megga.",
+        "url": "https://www.youtube.com/@Megga."
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "base", "ethereum", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "H31vEBxSJk1nQdUN11qZgZyhScyShhscKhvhZZU3dQoU",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x54dc538f453a2c7888ebe7af50a83ebe23ea9ffd",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Megga",
+      "twitch": "https://www.twitch.tv/megga",
+      "youtube": "https://www.youtube.com/@Megga."
+    },
+    "followers": {
+      "x": 572143,
+      "streaming": 473641
+    }
+  },
+  {
+    "id": "orangie",
+    "name": "Orangie",
+    "handle": "orangie",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/orangieyt",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "orangieyt",
+        "url": "https://www.twitch.tv/orangieyt"
+      },
+      {
+        "platform": "kick",
+        "channel": "orangie",
+        "url": "https://kick.com/orangie"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "DuQabFqdC9eeBULVa7TTdZYxe8vK8ct5DZr4Xcf7docy",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/orangie",
+      "twitch": "https://www.twitch.tv/orangieyt",
+      "kick": "https://kick.com/orangie"
+    },
+    "followers": {
+      "x": 444818,
+      "streaming": 89585
+    }
+  },
+  {
+    "id": "threadguy",
+    "name": "threadguy",
+    "handle": "notthreadguy",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/threadguy",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "threadguy",
+        "url": "https://www.twitch.tv/threadguy"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@notthreadguy",
+        "url": "https://www.youtube.com/@notthreadguy"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [],
+    "socials": {
+      "x": "https://x.com/notthreadguy",
+      "twitch": "https://www.twitch.tv/threadguy",
+      "youtube": "https://www.youtube.com/@notthreadguy"
+    },
+    "followers": {
+      "x": 412187,
+      "streaming": 35342
+    }
+  },
+  {
+    "id": "nyhrox",
+    "name": "Nyhrox",
+    "handle": "nyhrox",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/nyhrox",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "nyhrox",
+        "url": "https://www.twitch.tv/nyhrox"
+      },
+      {
+        "platform": "kick",
+        "channel": "nyhrox",
+        "url": "https://kick.com/nyhrox"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "6S8GezkxYUfZy9JPtYnanbcZTMB87Wjt1qx3c6ELajKC",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/nyhrox",
+      "twitch": "https://www.twitch.tv/nyhrox",
+      "kick": "https://kick.com/nyhrox"
+    },
+    "followers": {
+      "x": 309067,
+      "streaming": 215312
+    }
+  },
+  {
+    "id": "cupsey",
+    "name": "Cupsey",
+    "handle": "Cupseyy",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/cupseyy",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "cupseyy",
+        "url": "https://www.twitch.tv/cupseyy"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "solana",
+        "address": "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK",
+        "source": "public",
+        "evidence_url": "https://www.solanatracker.io/leaderboard/kolscan",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Cupseyy",
+      "twitch": "https://www.twitch.tv/cupseyy"
+    },
+    "followers": {
+      "x": 248014,
+      "streaming": 59062
+    }
+  },
+  {
+    "id": "jakey",
+    "name": "Jakey",
+    "handle": "SolJakey",
+    "platform": "kick",
+    "channel_url": "https://kick.com/soljakey",
+    "channels": [
+      {
+        "platform": "kick",
+        "channel": "soljakey",
+        "url": "https://kick.com/soljakey"
+      },
+      {
+        "platform": "youtube",
+        "channel": "channel/UCG8KB5uv1y_uNgRcsYse3EA",
+        "url": "https://www.youtube.com/channel/UCG8KB5uv1y_uNgRcsYse3EA"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "B8kdogV1a39GPVpSiPjPdUGfFf8nx6EVexRMvdeiXB64",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/SolJakey",
+      "kick": "https://kick.com/soljakey",
+      "youtube": "https://www.youtube.com/channel/UCG8KB5uv1y_uNgRcsYse3EA"
+    },
+    "followers": {
+      "x": 215209,
+      "streaming": 10778
+    }
+  },
+  {
+    "id": "cooker",
+    "name": "Cooker",
+    "handle": "CookerFlips",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/cookerflips",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "cookerflips",
+        "url": "https://www.twitch.tv/cookerflips"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "8deJ9xeUvXSJwicYptA9mHsU2rN2pDx37KWzkDkEXhU6",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xb86f49b6387386badc4d74a217faa3273ad36c03",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/CookerFlips",
+      "twitch": "https://www.twitch.tv/cookerflips"
+    },
+    "followers": {
+      "x": 139110,
+      "streaming": 8179
+    }
+  },
+  {
+    "id": "daumen",
+    "name": "Daumen",
+    "handle": "daumenxyz",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/daumen",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "daumen",
+        "url": "https://www.twitch.tv/daumen"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "ethereum", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "8MaVa9kdt3NW4Q5HyNAm1X5LbR8PQRVDc1W8NMVK88D5",
+        "source": "x",
+        "evidence_url": "https://x.com/daumenxyz/status/2057855149574381722",
+        "confidence": "high"
+      },
+      {
+        "chain": "solana",
+        "address": "TWiNYzgnpqKYePVgLxZ3W6epLg7FbC4KmGZZ1S93oms",
+        "source": "x",
+        "evidence_url": "https://x.com/daumenxyz/status/2057855149574381722",
+        "confidence": "high"
+      },
+      {
+        "chain": "evm",
+        "address": "0x91738593af1599abb3f219c4e647994435527ac3",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/daumenxyz",
+      "twitch": "https://www.twitch.tv/daumen"
+    },
+    "followers": {
+      "x": 131923,
+      "streaming": 18423
+    }
+  },
+  {
+    "id": "decu",
+    "name": "Decu",
+    "handle": "notdecu",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/decu",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "decu",
+        "url": "https://www.twitch.tv/decu"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "4vw54BmAogeRV3vPKWyFet5yf8DTLcREzdSzx4rw9Ud9",
+        "source": "x",
+        "evidence_url": "https://x.com/notdecu/status/2049865699598672039",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/notdecu",
+      "twitch": "https://www.twitch.tv/decu"
+    },
+    "followers": {
+      "x": 111675,
+      "streaming": 68156
+    }
+  },
+  {
+    "id": "insentos",
+    "name": "Insentos",
+    "handle": "insentos",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/insentos",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "insentos",
+        "url": "https://www.twitch.tv/insentos"
+      },
+      {
+        "platform": "kick",
+        "channel": "insentos",
+        "url": "https://kick.com/insentos"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@InsentosYT",
+        "url": "https://www.youtube.com/@InsentosYT"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "7SDs3PjT2mswKQ7Zo4FTucn9gJdtuW4jaacPA65BseHS",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/insentos",
+      "twitch": "https://www.twitch.tv/insentos",
+      "kick": "https://kick.com/insentos",
+      "youtube": "https://www.youtube.com/@InsentosYT"
+    },
+    "followers": {
+      "x": 68440,
+      "streaming": 18277
+    }
+  },
+  {
+    "id": "rowdy",
+    "name": "Rowdy",
+    "handle": "RowdyCrypto",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/rowdycrypto",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "rowdycrypto",
+        "url": "https://www.twitch.tv/rowdycrypto"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@rowdycrypto",
+        "url": "https://youtube.com/@rowdycrypto"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "DKgvpfttzmJqZXdavDwTxwSVkajibjzJnN2FA99dyciK",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/RowdyCrypto",
+      "twitch": "https://www.twitch.tv/rowdycrypto",
+      "youtube": "https://youtube.com/@rowdycrypto"
+    },
+    "followers": {
+      "x": 52785,
+      "streaming": 5315
+    }
+  },
+  {
+    "id": "spuno",
+    "name": "Spuno",
+    "handle": "spunosounds",
+    "platform": "kick",
+    "channel_url": "https://kick.com/spunosounds",
+    "channels": [
+      {
+        "platform": "kick",
+        "channel": "spunosounds",
+        "url": "https://kick.com/spunosounds"
+      },
+      {
+        "platform": "twitch",
+        "channel": "spunosounds",
+        "url": "https://www.twitch.tv/spunosounds"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "GfXQesPe3Zuwg8JhAt6Cg8euJDTVx751enp9EQQmhzPH",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/spunosounds",
+      "kick": "https://kick.com/spunosounds",
+      "twitch": "https://www.twitch.tv/spunosounds"
+    },
+    "followers": {
+      "x": 49964,
+      "streaming": 10491
+    }
+  },
+  {
+    "id": "west",
+    "name": "West",
+    "handle": "ratwizardx",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/westlicia",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "westlicia",
+        "url": "https://www.twitch.tv/westlicia"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@WestLicia",
+        "url": "https://www.youtube.com/@WestLicia"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/ratwizardx",
+      "twitch": "https://www.twitch.tv/westlicia",
+      "youtube": "https://www.youtube.com/@WestLicia"
+    },
+    "followers": {
+      "x": 49115,
+      "streaming": 8401
+    }
+  },
+  {
+    "id": "profitier",
+    "name": "profitier",
+    "handle": "profitierr",
+    "platform": "kick",
+    "channel_url": "https://kick.com/profitierr",
+    "channels": [
+      {
+        "platform": "kick",
+        "channel": "profitierr",
+        "url": "https://kick.com/profitierr"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "FbvUU5qvD9JsU9jp3KDweCpZiVZHLoQBQ1PPCAAbd6FB",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/profitierr",
+      "kick": "https://kick.com/profitierr"
+    },
+    "followers": {
+      "x": 48644,
+      "streaming": 5219
+    }
+  },
+  {
+    "id": "dv",
+    "name": "dv",
+    "handle": "vibed333",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/dvces",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "dvces",
+        "url": "https://www.twitch.tv/dvces"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/vibed333",
+      "twitch": "https://www.twitch.tv/dvces"
+    },
+    "followers": {
+      "x": 44255,
+      "streaming": 98524
+    }
+  },
+  {
+    "id": "leens",
+    "name": "leens",
+    "handle": "leensx100",
+    "platform": "kick",
+    "channel_url": "https://kick.com/leensx100",
+    "channels": [
+      {
+        "platform": "kick",
+        "channel": "leensx100",
+        "url": "https://kick.com/leensx100"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "7yJ7dTFhABc5c75QFpkuYNh5TTnA7UyULLJkMV6LWZ77",
+        "source": "public",
+        "evidence_url": "https://arkm.com/explorer/address/7yJ7dTFhABc5c75QFpkuYNh5TTnA7UyULLJkMV6LWZ77",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/leensx100",
+      "kick": "https://kick.com/leensx100"
+    },
+    "followers": {
+      "x": 41209,
+      "streaming": 14841
+    }
+  },
+  {
+    "id": "otta",
+    "name": "Otta",
+    "handle": "ottabag",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/ott4",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "ott4",
+        "url": "https://www.twitch.tv/ott4"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "ethereum", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "As7HjL7dzzvbRbaD3WCun47robib2kmAKRXMvjHkSMB5",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xab7825af3125d0f9044b50688f957390e08c3bf2",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/ottabag",
+      "twitch": "https://www.twitch.tv/ott4"
+    },
+    "followers": {
+      "x": 40958,
+      "streaming": 23282
+    }
+  },
+  {
+    "id": "scharo",
+    "name": "Scharo",
+    "handle": "XScharo",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/scharo",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "scharo",
+        "url": "https://www.twitch.tv/scharo"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "wtb3G6oVvAznK5HtFpyHTWL6aNYyxm6avutyMn8ksih",
+        "source": "x",
+        "evidence_url": "https://x.com/XScharo/status/2131048440029409776",
+        "confidence": "high"
+      },
+      {
+        "chain": "solana",
+        "address": "4sAUSQFdvWRBxR8UoLBYbw8CcXuwXWxnN8pXa4mtm5nU",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/XScharo",
+      "twitch": "https://www.twitch.tv/scharo"
+    },
+    "followers": {
+      "x": 37011,
+      "streaming": 29883
+    }
+  },
+  {
+    "id": "ethan-prosper",
+    "name": "Ethan Prosper",
+    "handle": "pr6spr",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/pr6spr",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "pr6spr",
+        "url": "https://www.twitch.tv/pr6spr"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT",
+        "source": "x",
+        "evidence_url": "https://x.com/pr6spr/status/2039948562365120940",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/pr6spr",
+      "twitch": "https://www.twitch.tv/pr6spr"
+    },
+    "followers": {
+      "x": 36937,
+      "streaming": 33989
+    }
+  },
+  {
+    "id": "owl",
+    "name": "Owl",
+    "handle": "OwlFN_",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/owlfn",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "owlfn",
+        "url": "https://www.twitch.tv/owlfn"
+      },
+      {
+        "platform": "youtube",
+        "channel": "channel/UCS3EyxR8lUgPStu1rPojIZA",
+        "url": "https://www.youtube.com/channel/UCS3EyxR8lUgPStu1rPojIZA"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "A5uxHmjTVyBd1Aj4BFUAekujpPjaWnCrLSRJhjAyvjH4",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/OwlFN_",
+      "twitch": "https://www.twitch.tv/owlfn",
+      "youtube": "https://www.youtube.com/channel/UCS3EyxR8lUgPStu1rPojIZA"
+    },
+    "followers": {
+      "x": 36731,
+      "streaming": 202954
+    }
+  },
+  {
+    "id": "kreo",
+    "name": "Kreo",
+    "handle": "kreo444",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/kreo",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "kreo",
+        "url": "https://www.twitch.tv/kreo"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "9h5tJhr9epXFtuyhUpYTiw7UxHK47MSdm96ni56jBkFa",
+        "source": "x",
+        "evidence_url": "https://x.com/kreo444/status/2045934002402406904",
+        "confidence": "high"
+      },
+      {
+        "chain": "solana",
+        "address": "BCnqsPEtA1TkgednYEebRpkmwFRJDCjMQcKZMMtEdArc",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/kreo444",
+      "twitch": "https://www.twitch.tv/kreo"
+    },
+    "followers": {
+      "x": 35679,
+      "streaming": 384765
+    }
+  },
+  {
+    "id": "trey",
+    "name": "Trey",
+    "handle": "treysocial",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/kingtreytv",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "kingtreytv",
+        "url": "https://www.twitch.tv/kingtreytv"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "831yhv67QpKqLBJjbmw2xoDUeeFHGUx8RnuRj9imeoEs",
+        "source": "x",
+        "evidence_url": "https://x.com/treysocial/status/2007915960792236167",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/treysocial",
+      "twitch": "https://www.twitch.tv/kingtreytv"
+    },
+    "followers": {
+      "x": 32898,
+      "streaming": 28515
+    }
+  },
+  {
+    "id": "advyth",
+    "name": "Advyth",
+    "handle": "Advyth",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/advyth",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "advyth",
+        "url": "https://www.twitch.tv/advyth"
+      },
+      {
+        "platform": "kick",
+        "channel": "advyth",
+        "url": "https://kick.com/advyth"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "GEKZWL474tFAyYDUoTgKEgYuMxT3Se7HzKDDptrnXnvS",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Advyth",
+      "twitch": "https://www.twitch.tv/advyth",
+      "kick": "https://kick.com/advyth"
+    },
+    "followers": {
+      "x": 30618,
+      "streaming": 225947
+    }
+  },
+  {
+    "id": "trunoest",
+    "name": "trunoest",
+    "handle": "trunoest",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/trunoest",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "trunoest",
+        "url": "https://www.twitch.tv/trunoest"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "ethereum", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "ardinRsN1mNYVeoJWTBsWeYeXvuR9UUDGMsCDKpb6AT",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x9ae345dce4c077da9f08c5156162fb1eb8a0987c",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/trunoest",
+      "twitch": "https://www.twitch.tv/trunoest"
+    },
+    "followers": {
+      "x": 30084,
+      "streaming": 9527
+    }
+  },
+  {
+    "id": "dani",
+    "name": "Dani",
+    "handle": "DaniWorldwide",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/daniworldwide",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "daniworldwide",
+        "url": "https://www.twitch.tv/daniworldwide"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/DaniWorldwide",
+      "twitch": "https://www.twitch.tv/daniworldwide"
+    },
+    "followers": {
+      "x": 28509,
+      "streaming": 5640
+    }
+  },
+  {
+    "id": "dali",
+    "name": "Dali",
+    "handle": "SolanaDali",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/solanadalii",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "solanadalii",
+        "url": "https://www.twitch.tv/solanadalii"
+      },
+      {
+        "platform": "kick",
+        "channel": "solanadali",
+        "url": "https://kick.com/solanadali"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@SolanaDali",
+        "url": "https://www.youtube.com/@SolanaDali"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "CvNiezB8hofusHCKqu8irJ6t2FKY7VjzpSckofMzk5mB",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/SolanaDali",
+      "twitch": "https://www.twitch.tv/solanadalii",
+      "kick": "https://kick.com/solanadali",
+      "youtube": "https://www.youtube.com/@SolanaDali"
+    },
+    "followers": {
+      "x": 27927,
+      "streaming": 9274
+    }
+  },
+  {
+    "id": "schoen",
+    "name": "Schoen",
+    "handle": "Schoen_xyz",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/schoen_xyz",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "schoen_xyz",
+        "url": "https://www.twitch.tv/schoen_xyz"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@Schoen_xyz",
+        "url": "https://www.youtube.com/@Schoen_xyz"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x4fb6da76d7b9e0bdcd3ffc52fb55dbadaca248de",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Schoen_xyz",
+      "twitch": "https://www.twitch.tv/schoen_xyz",
+      "youtube": "https://www.youtube.com/@Schoen_xyz"
+    },
+    "followers": {
+      "x": 27668,
+      "streaming": 9046
+    }
+  },
+  {
+    "id": "alxcooks",
+    "name": "AlxCooks",
+    "handle": "alxcooks",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/alxcooks",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "alxcooks",
+        "url": "https://www.twitch.tv/alxcooks"
+      },
+      {
+        "platform": "kick",
+        "channel": "alxcooks",
+        "url": "https://kick.com/alxcooks"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "89HbgWduLwoxcofWpmn1EiF9wEdpgkNDEyPjzZ72mkDi",
+        "source": "x",
+        "evidence_url": "https://x.com/alxcooks/status/2131049055975530701",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/alxcooks",
+      "twitch": "https://www.twitch.tv/alxcooks",
+      "kick": "https://kick.com/alxcooks"
+    },
+    "followers": {
+      "x": 27271,
+      "streaming": 133297
+    }
+  },
+  {
+    "id": "esee",
+    "name": "Esee",
+    "handle": "Esee06257",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/esee6257",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "esee6257",
+        "url": "https://www.twitch.tv/esee6257"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "4uCT4g7YHH4xxfmfNfKUDenwGrRNGoZ9Ay1XFxfUGhQG",
+        "source": "x",
+        "evidence_url": "https://x.com/Esee06257/status/2035844216488952199",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Esee06257",
+      "twitch": "https://www.twitch.tv/esee6257"
+    },
+    "followers": {
+      "x": 24125,
+      "streaming": 7548
+    }
+  },
+  {
+    "id": "henn",
+    "name": "Henn",
+    "handle": "henn100x",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/henn",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "henn",
+        "url": "https://www.twitch.tv/henn"
+      },
+      {
+        "platform": "kick",
+        "channel": "henn100x",
+        "url": "https://kick.com/henn100x"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "FRbUNvGxYNC1eFngpn7AD3f14aKKTJVC6zSMtvj2dyCS",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/henn100x",
+      "twitch": "https://www.twitch.tv/henn",
+      "kick": "https://kick.com/henn100x"
+    },
+    "followers": {
+      "x": 24046,
+      "streaming": 16954
+    }
+  },
+  {
+    "id": "limfork-eth",
+    "name": "Limfork.eth",
+    "handle": "Limfork",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/limfork100x",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "limfork100x",
+        "url": "https://www.twitch.tv/limfork100x"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "BQVz7fQ1WsQmSTMY3umdPEPPTm1sdcBcX9sP7o6kPRmB",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Limfork",
+      "twitch": "https://www.twitch.tv/limfork100x"
+    },
+    "followers": {
+      "x": 23793,
+      "streaming": 5184
+    }
+  },
+  {
+    "id": "heyitsyolo",
+    "name": "Heyitsyolo",
+    "handle": "Heyitsyolotv",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/heyitsyolo",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "heyitsyolo",
+        "url": "https://www.twitch.tv/heyitsyolo"
+      },
+      {
+        "platform": "kick",
+        "channel": "heyitsyolo",
+        "url": "https://kick.com/heyitsyolo"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "Av3xWHJ5EsoLZag6pr7LKbrGgLRTaykXomDD5kBhL9YQ",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Heyitsyolotv",
+      "twitch": "https://www.twitch.tv/heyitsyolo",
+      "kick": "https://kick.com/heyitsyolo"
+    },
+    "followers": {
+      "x": 20510,
+      "streaming": 40170
+    }
+  },
+  {
+    "id": "jaden",
+    "name": "Jaden",
+    "handle": "JadenOnChain",
+    "platform": "kick",
+    "channel_url": "https://kick.com/jadenonchain",
+    "channels": [
+      {
+        "platform": "kick",
+        "channel": "jadenonchain",
+        "url": "https://kick.com/jadenonchain"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "2iPgNgss7ow3v5YFkTpzABStfjFSyG3BGvP5sZqADtFM",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/JadenOnChain",
+      "kick": "https://kick.com/jadenonchain"
+    },
+    "followers": {
+      "x": 20118,
+      "streaming": 1691
+    }
+  },
+  {
+    "id": "kev",
+    "name": "Kev",
+    "handle": "Kevsznx",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/kevsznxxx",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "kevsznxxx",
+        "url": "https://www.twitch.tv/kevsznxxx"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "BTf4A2exGK9BCVDNzy65b9dUzXgMqB4weVkvTMFQsadd",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Kevsznx",
+      "twitch": "https://www.twitch.tv/kevsznxxx"
+    },
+    "followers": {
+      "x": 19924,
+      "streaming": 7889
+    }
+  },
+  {
+    "id": "waiterg",
+    "name": "WaiterG",
+    "handle": "waiter1x",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/waitergg",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "waitergg",
+        "url": "https://www.twitch.tv/waitergg"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "4cXnf2z85UiZ5cyKsPMEULq1yufAtpkatmX4j4DBZqj2",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/waiter1x",
+      "twitch": "https://www.twitch.tv/waitergg"
+    },
+    "followers": {
+      "x": 15972,
+      "streaming": 7125
+    }
+  },
+  {
+    "id": "domy",
+    "name": "Domy",
+    "handle": "domyxbt",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/domyxbt",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "domyxbt",
+        "url": "https://www.twitch.tv/domyxbt"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "ethereum", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "3LUfv2u5yzsDtUzPdsSJ7ygPBuqwfycMkjpNreRR2Yww",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x44c55c9bc430f785444a6cda8ade21c30ddba792",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/domyxbt",
+      "twitch": "https://www.twitch.tv/domyxbt"
+    },
+    "followers": {
+      "x": 12984,
+      "streaming": 2759
+    }
+  },
+  {
+    "id": "inquixit",
+    "name": "Inquixit",
+    "handle": "inquixit",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/1nquixit",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "1nquixit",
+        "url": "https://www.twitch.tv/1nquixit"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "3L8RAxLkvwkz4CgHivaVRtq19741FAdGLk5DgjRfc1fW",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/inquixit",
+      "twitch": "https://www.twitch.tv/1nquixit"
+    },
+    "followers": {
+      "x": 11574,
+      "streaming": 7123
+    }
+  },
+  {
+    "id": "flames",
+    "name": "Flames",
+    "handle": "FlamesOnSol",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/flamesonsol",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "flamesonsol",
+        "url": "https://www.twitch.tv/flamesonsol"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "6aXFYXbFob1ZKAEDCcqZnX2vooA3TgEqDoy5dAQbeWoV",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/FlamesOnSol",
+      "twitch": "https://www.twitch.tv/flamesonsol"
+    },
+    "followers": {
+      "x": 11373,
+      "streaming": 10131
+    }
+  },
+  {
+    "id": "setuh",
+    "name": "Setuh",
+    "handle": "Setuhx",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/setuhh",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "setuhh",
+        "url": "https://www.twitch.tv/setuhh"
+      },
+      {
+        "platform": "youtube",
+        "channel": "@setuhh",
+        "url": "https://www.youtube.com/@setuhh"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "62N1K57D37AUDGp68tnDYKPjGDsaAAtmo357nBtEtuR",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x555c87f4efdfb158b9549e296d2dfddfe41af653",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Setuhx",
+      "twitch": "https://www.twitch.tv/setuhh",
+      "youtube": "https://www.youtube.com/@setuhh"
+    },
+    "followers": {
+      "x": 10963,
+      "streaming": 7339
+    }
+  },
+  {
+    "id": "fashr",
+    "name": "Fashr",
+    "handle": "FASHRCrypto",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/fashr",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "fashr",
+        "url": "https://www.twitch.tv/fashr"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "719sfKUjiMThumTt2u39VMGn612BZyCcwbM5Pe8SqFYz",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x2dba1e5a096110d3de87a1dfd58e38ada4f73cc2",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/FASHRCrypto",
+      "twitch": "https://www.twitch.tv/fashr"
+    },
+    "followers": {
+      "x": 10837,
+      "streaming": 38357
+    }
+  },
+  {
+    "id": "milito",
+    "name": "milito",
+    "handle": "fnmilito",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/fnmilito",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "fnmilito",
+        "url": "https://www.twitch.tv/fnmilito"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "ethereum", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "EeXvxkcGqMDZeTaVeawzxm9mbzZwqDUMmfG3bF7uzumH",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xd41feaa24dede516a501862cf1f376defb811772",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/fnmilito",
+      "twitch": "https://www.twitch.tv/fnmilito"
+    },
+    "followers": {
+      "x": 10168,
+      "streaming": 9339
+    }
+  },
+  {
+    "id": "gfree",
+    "name": "Gfree",
+    "handle": "G_free9",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/gfree_9",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "gfree_9",
+        "url": "https://www.twitch.tv/gfree_9"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/G_free9",
+      "twitch": "https://www.twitch.tv/gfree_9"
+    },
+    "followers": {
+      "x": 8148,
+      "streaming": 3535
+    }
+  },
+  {
+    "id": "shawty",
+    "name": "Shawty",
+    "handle": "sh4vwty",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/sh4vwty",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "sh4vwty",
+        "url": "https://www.twitch.tv/sh4vwty"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "387FRwow6MKDhSwuMULhKjqeXuxoBY4BbbaSntdk9LaH",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/sh4vwty",
+      "twitch": "https://www.twitch.tv/sh4vwty"
+    },
+    "followers": {
+      "x": 7900,
+      "streaming": 78742
+    }
+  },
+  {
+    "id": "veloce",
+    "name": "Veloce",
+    "handle": "VeloceSVJ",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/velocesvj",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "velocesvj",
+        "url": "https://www.twitch.tv/velocesvj"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "2W14ahXD3XBfWJchQ4K5NLXmguWWcTTUTuHDhEzeuvP3",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/VeloceSVJ",
+      "twitch": "https://www.twitch.tv/velocesvj"
+    },
+    "followers": {
+      "x": 7751,
+      "streaming": 3545
+    }
+  },
+  {
+    "id": "hien",
+    "name": "Hien",
+    "handle": "hienlovesu",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/hien",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "hien",
+        "url": "https://www.twitch.tv/hien"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "Gn9jrmzjYPfAFsXpauik2FkkPZ9bSReAffKiMQR1qeZb",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/hienlovesu",
+      "twitch": "https://www.twitch.tv/hien"
+    },
+    "followers": {
+      "x": 7573,
+      "streaming": 58609
+    }
+  },
+  {
+    "id": "degenlotus",
+    "name": "DegenLotus",
+    "handle": "degen_lotus",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/degen_lotus",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "degen_lotus",
+        "url": "https://www.twitch.tv/degen_lotus"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "DTdHa4auX68jFtXv9wkzMYCahg295AnRuwvm6moW6meZ",
+        "source": "x",
+        "evidence_url": "https://x.com/degen_lotus/status/1875233298307543526",
+        "confidence": "high"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/degen_lotus",
+      "twitch": "https://www.twitch.tv/degen_lotus"
+    },
+    "followers": {
+      "x": 6822,
+      "streaming": 6012
+    }
+  },
+  {
+    "id": "j-spizzle",
+    "name": "J Spizzle",
+    "handle": "JSpizzleCrypto",
+    "platform": "youtube",
+    "channel_url": "https://www.youtube.com/@JSpizzleCrypto",
+    "channels": [
+      {
+        "platform": "youtube",
+        "channel": "@JSpizzleCrypto",
+        "url": "https://www.youtube.com/@JSpizzleCrypto"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "4z3WtX32eehkmnaNNstZWyAuVBhj6cgpk5JtkdTa4m4A",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x6f5309f268bcb40ae49a3b509f8250bff20f0e9b",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/JSpizzleCrypto",
+      "youtube": "https://www.youtube.com/@JSpizzleCrypto"
+    },
+    "followers": {
+      "x": 1634,
+      "streaming": null
+    }
+  },
+  {
+    "id": "moochi",
+    "name": "Moochi",
+    "handle": "moochiwoochi",
+    "platform": "twitch",
+    "channel_url": "https://www.twitch.tv/moochiw",
+    "channels": [
+      {
+        "platform": "twitch",
+        "channel": "moochiw",
+        "url": "https://www.twitch.tv/moochiw"
+      }
+    ],
+    "avatar": null,
+    "chains": ["solana"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "DMPoinzkqernzaQxB1bVNir2FTmwMNbKF3sDHJo8N1p9",
+        "source": "kolscan",
+        "evidence_url": "https://kolscan.io/leaderboard",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/moochiwoochi",
+      "twitch": "https://www.twitch.tv/moochiw"
+    },
+    "followers": {
+      "x": 1459,
+      "streaming": 36794
+    }
+  },
+  {
+    "id": "spark-dwi798140991841",
+    "name": "Sri-涛",
+    "handle": "dwi798140991841",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxyzwb6400010gjr85vaecs0",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxyzwb6400010gjr85vaecs0",
+        "url": "https://tryspark.live/cmxyzwb6400010gjr85vaecs0"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxyzwb6400010gjr85vaecs0.webp",
+    "chains": ["bnb", "base"],
+    "wallets": [
+      {
+        "chain": "evm",
+        "address": "0x196553ea9dafe3097148c148db0a0eaec794b83d",
+        "source": "gmgn",
+        "evidence_url": "https://x.com/dwi798140991841/status/2136833416561856745",
+        "confidence": "high"
+      },
+      {
+        "chain": "evm",
+        "address": "0x0f5c12f5a582c9292328d147bb382052fc153bbb",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/dwi798140991841?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/dwi798140991841",
+      "spark": "https://tryspark.live/cmxyzwb6400010gjr85vaecs0"
+    },
+    "followers": {
+      "x": 165,
+      "streaming": 42
+    }
+  },
+  {
+    "id": "spark-19ys-ggboy",
+    "name": "十九岁绿帽少年🍀",
+    "handle": "19ys_GGboy",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmy01mqxb00hg0gigr6ru48rz",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmy01mqxb00hg0gigr6ru48rz",
+        "url": "https://tryspark.live/cmy01mqxb00hg0gigr6ru48rz"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmy01mqxb00hg0gigr6ru48rz.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "DzeSE8ZBNk36qqswcDxd8919evdH5upwyZ4u1yieQSkp",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/19ys_GGboy?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xe7e3773235a7ee4e3b3c1f51a4b516abe888bee6",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/19ys_GGboy?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/19ys_GGboy",
+      "spark": "https://tryspark.live/cmy01mqxb00hg0gigr6ru48rz"
+    },
+    "followers": {
+      "x": 28358,
+      "streaming": 96
+    }
+  },
+  {
+    "id": "spark-0xzhy",
+    "name": "0x3🧲",
+    "handle": "0xzhy",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxw2pd6h01wl0hl0opk47a66",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxw2pd6h01wl0hl0opk47a66",
+        "url": "https://tryspark.live/cmxw2pd6h01wl0hl0opk47a66"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxw2pd6h01wl0hl0opk47a66.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "CEUY3MTjPoWHih47MGpnV9FoQvz7i4jczinYXoAy2pax",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xzhy?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "solana",
+        "address": "BgNo7LUUzNBcWSiTJHf1E7ozumNfGrLDYNL8HcCL7rVQ",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xzhy?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x7f282a3313bc8e375f2f0893a8518b4b00ed6e55",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xzhy?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x93c883963af898ab7c41ef9250f9eed71506eb52",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xzhy?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x3e63762bbf610d6b3ef0e37d6a88e9ae5abe66d8",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xzhy?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/0xzhy",
+      "spark": "https://tryspark.live/cmxw2pd6h01wl0hl0opk47a66"
+    },
+    "followers": {
+      "x": 1263,
+      "streaming": 86
+    }
+  },
+  {
+    "id": "spark-benqianqaq",
+    "name": "笨钱指标",
+    "handle": "BENQIANQAQ",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxvhfdt001t90gjq8d0ogac2",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxvhfdt001t90gjq8d0ogac2",
+        "url": "https://tryspark.live/cmxvhfdt001t90gjq8d0ogac2"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxvhfdt001t90gjq8d0ogac2.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "A4siZ3cQkry93K7FkWswSp76FQ28uRW2uTNRAFoQba6E",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/BENQIANQAQ?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x59af944cc2fe2be0a466f7cf463e10dc1e6ee371",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/BENQIANQAQ?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x27b7cbe437a74f1916872c12c6f7bd02f2be61aa",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/BENQIANQAQ?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x9bd818204a755f9b7232bbc505a21da6f960bf9a",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/BENQIANQAQ?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xfaa72759db56ecf0d993bda3d7d80631d69e21d7",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/BENQIANQAQ?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/BENQIANQAQ",
+      "spark": "https://tryspark.live/cmxvhfdt001t90gjq8d0ogac2"
+    },
+    "followers": {
+      "x": 1688,
+      "streaming": 28
+    }
+  },
+  {
+    "id": "spark-cady-btc",
+    "name": "表弟想自由💰",
+    "handle": "Cady_btc",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmy03ybgu005q0hkut7svpg8f",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmy03ybgu005q0hkut7svpg8f",
+        "url": "https://tryspark.live/cmy03ybgu005q0hkut7svpg8f"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmy03ybgu005q0hkut7svpg8f.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "9D5HYDNfrG4F8HR8Xrnri2yo4JcYon4D78MQz2CD98i3",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/Cady_btc?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x7db1a182cddee6ea0483aead72efe945e11cc873",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/Cady_btc?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Cady_btc",
+      "spark": "https://tryspark.live/cmy03ybgu005q0hkut7svpg8f"
+    },
+    "followers": {
+      "x": 3886,
+      "streaming": 26
+    }
+  },
+  {
+    "id": "spark-0xluckhk",
+    "name": "0xLuck",
+    "handle": "0xLuckHK",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxyh3jda00070gjytmlmg2pw",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxyh3jda00070gjytmlmg2pw",
+        "url": "https://tryspark.live/cmxyh3jda00070gjytmlmg2pw"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxyh3jda00070gjytmlmg2pw.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "68WN8RraUntD6dkUTtZat9h34hKVsxvxmJSnU2tRkwJh",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "solana",
+        "address": "5zskChAG56NXKo2YhgfiKHD1D92GuECcoHT3aJ2dE9FG",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x88096139c6ed4371d1b04b12014db12ac677ee4b",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x8ade93ba431a2ce19fc62a9ce97626e69a4a333f",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xc52edea935d82cd32370297525f8ae0dcb29a5e3",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x7a3d6092ea409011edd5188d921de741bb03a447",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xe2368eecfe2899acbdff00a73ba3968051b31a0e",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xffbd5a03e1e936bfae82c567f8b41e0a95296dcc",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xc2dee6ab44cec9ef3b54c3e8e0966361499c4aeb",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x0ab467eef7d401ffcb1e9f4536216f83d2227a8d",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xeaea597c054dd0ab6ae7d053d4d66bab5b1d98e8",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xcb4c0a2aa9d437fb7b2d308f30982a461ddf30ab",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x260f0aee4aa7f52b1738a67c0b8629cc63825043",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xe07e4406e5dfdb3980750e3f7404e98a270651ad",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xce2537474fc00c2bfc1f0c599ad65523d5b1f3b6",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/0xLuckHK?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/0xLuckHK",
+      "spark": "https://tryspark.live/cmxyh3jda00070gjytmlmg2pw"
+    },
+    "followers": {
+      "x": 3240,
+      "streaming": 79
+    }
+  },
+  {
+    "id": "spark-jizhang00",
+    "name": "机长",
+    "handle": "Jizhang00",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxynah5p000x0glds0t0w9ek",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxynah5p000x0glds0t0w9ek",
+        "url": "https://tryspark.live/cmxynah5p000x0glds0t0w9ek"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxynah5p000x0glds0t0w9ek.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "5kPHRVHgKfgDDBY1Jypg2hxncaCnsHS5cYwdCw9M55CN",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/Jizhang00?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x935aa18a9fce063cb07a7fca49d5ed01eb96576e",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/Jizhang00?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x3f6876323d60328626e6b658e26960af83eb461a",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/Jizhang00?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Jizhang00",
+      "spark": "https://tryspark.live/cmxynah5p000x0glds0t0w9ek"
+    },
+    "followers": {
+      "x": 1519,
+      "streaming": 134
+    }
+  },
+  {
+    "id": "spark-ajiecrypto",
+    "name": "阿杰打狗日记 🐕",
+    "handle": "AjieCrypto",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxyu9gv800310fl0596kqo48",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxyu9gv800310fl0596kqo48",
+        "url": "https://tryspark.live/cmxyu9gv800310fl0596kqo48"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxyu9gv800310fl0596kqo48.webp",
+    "chains": ["bnb", "solana", "base"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "1CBYk5qidEcjGTkw8sfRLnqCK1pKhvbqDHcoFhbpZxE",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/AjieCrypto?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "solana",
+        "address": "2rtK2zCCGF2qtGZc9VxF7PmiEzHYmM2oE61qNDRLMbGr",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/AjieCrypto?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "solana",
+        "address": "2UCtumqEQciyZGzGPwnj6ULafxYUab4BQkju86NpugDr",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/AjieCrypto?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x09ee8dc7d4d077f24131c96818d446ae710e01fe",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/AjieCrypto?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x8dfdeec116cdfb88c826ef524cab1c0442297abf",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/AjieCrypto?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0xda037665b402a53866558cf9d18707e402d9e340",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/AjieCrypto?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x93622e972cbb4bbe1113b5b74477230ce899976f",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/AjieCrypto?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/AjieCrypto",
+      "spark": "https://tryspark.live/cmxyu9gv800310fl0596kqo48"
+    },
+    "followers": {
+      "x": 181,
+      "streaming": 41
+    }
+  },
+  {
+    "id": "spark-loong998",
+    "name": "998（专注低市值版）",
+    "handle": "Loong998",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxv3wuqh01ar0hlh8gop1u56",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxv3wuqh01ar0hlh8gop1u56",
+        "url": "https://tryspark.live/cmxv3wuqh01ar0hlh8gop1u56"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxv3wuqh01ar0hlh8gop1u56.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "8XeCSEhwQVJYZqPCzAASG67LruYZ35UGM58d2VxkQaTQ",
+        "source": "gmgn",
+        "evidence_url": "https://x.com/Loong998",
+        "confidence": "high"
+      },
+      {
+        "chain": "solana",
+        "address": "2f8WRS94CGSS2T4icBNgtoxWgj9BoyomRUUMdTtQoY3e",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/Loong998?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x8d32b1951791a7dfed7157ab073911731763f663",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/Loong998?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/Loong998",
+      "spark": "https://tryspark.live/cmxv3wuqh01ar0hlh8gop1u56"
+    },
+    "followers": {
+      "x": 19603,
+      "streaming": 32
+    }
+  },
+  {
+    "id": "spark-andrea1982amor",
+    "name": "达达",
+    "handle": "andrea1982amor",
+    "platform": "spark",
+    "channel_url": "https://tryspark.live/cmxzyfnk401gj0gldfs0u9qvc",
+    "channels": [
+      {
+        "platform": "spark",
+        "channel": "cmxzyfnk401gj0gldfs0u9qvc",
+        "url": "https://tryspark.live/cmxzyfnk401gj0gldfs0u9qvc"
+      }
+    ],
+    "avatar": "/assets/avatars/spark-cmxzyfnk401gj0gldfs0u9qvc.webp",
+    "chains": ["solana", "base", "bnb"],
+    "wallets": [
+      {
+        "chain": "solana",
+        "address": "3aJGX6SEsShww9VsHy71WXxKVPP6mNofmyGSeDHo2YU3",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/andrea1982amor?chain=sol",
+        "confidence": "medium"
+      },
+      {
+        "chain": "evm",
+        "address": "0x530f63660a6e62368389a427e323ed82b465067f",
+        "source": "gmgn",
+        "evidence_url": "https://gmgn.ai/profile/andrea1982amor?chain=sol",
+        "confidence": "medium"
+      }
+    ],
+    "socials": {
+      "x": "https://x.com/andrea1982amor",
+      "spark": "https://tryspark.live/cmxzyfnk401gj0gldfs0u9qvc"
+    },
+    "followers": {
+      "x": 1563,
+      "streaming": 22
+    }
+  }
+]

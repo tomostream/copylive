@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://copylive.fun/schemas/streamers.schema.json",
+  "title": "CopyLive Streamers Registry",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "name",
+      "handle",
+      "platform",
+      "channel_url",
+      "channels",
+      "avatar",
+      "chains",
+      "wallets",
+      "socials",
+      "followers"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "handle": {
+        "type": "string"
+      },
+      "platform": {
+        "type": "string",
+        "enum": ["twitch", "kick", "youtube", "spark"]
+      },
+      "channel_url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "channels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["platform", "channel", "url"],
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": ["twitch", "kick", "youtube", "spark"]
+            },
+            "channel": {
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        }
+      },
+      "avatar": {
+        "type": ["string", "null"]
+      },
+      "chains": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": ["solana", "base", "bnb", "ethereum"]
+        },
+        "uniqueItems": true
+      },
+      "wallets": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["chain", "address", "source", "evidence_url", "confidence"],
+          "properties": {
+            "chain": {
+              "type": "string",
+              "enum": ["solana", "evm"]
+            },
+            "address": {
+              "type": "string",
+              "minLength": 32
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence_url": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "string",
+              "enum": ["high", "medium", "unverified"]
+            }
+          }
+        }
+      },
+      "socials": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "followers": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "streaming"],
+        "properties": {
+          "x": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "streaming": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}
