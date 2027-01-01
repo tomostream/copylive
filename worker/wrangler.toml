@@ -1,0 +1,11 @@
+name = "copylive-collector"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["*/2 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "copylive"
+database_id = "4dbf6f26-a583-4cdc-9564-40613046279c"

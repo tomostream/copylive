@@ -417,8 +417,10 @@
   function winText(w) { return w && w.winRate != null ? Math.round(w.winRate) + "%" : "—"; }
   function periodBar(kind) {
     const cur = state[kind] || "7d";
-    return '<div class="period-bar"><div class="seg" role="group" aria-label="Time period">' + ["24h", "7d", "30d"].map((w) => '<button class="seg-btn' + (cur === w ? " is-active" : "") + '" data-period="' + kind + '" data-value="' + w + '" aria-pressed="' + (cur === w) + '">' + w + "</button>").join("") + "</div>" +
-      "" + "</div>";
+    const opts = kind === "pnlWin"
+      ? [["24h", "24H"], ["7d", "7D"], ["30d", "30D"], ["all", "All"]]
+      : [["24h", "24h"], ["7d", "7d"], ["30d", "30d"]];
+    return '<div class="period-bar"><div class="seg" role="group" aria-label="Time period">' + opts.map(([w, lbl]) => '<button class="seg-btn' + (cur === w ? " is-active" : "") + '" data-period="' + kind + '" data-value="' + w + '" aria-pressed="' + (cur === w) + '">' + lbl + "</button>").join("") + "</div></div>";
   }
   function tooltipData(text) {
     return '<span hidden class="sr-info" data-info="' + esc(text) + '"></span>';
@@ -459,14 +461,88 @@
     if (r.status === "unavailable") return "Trade data unavailable";
     return "";
   }
+  const d1PnlCache = new Map();
+  const d1PnlInFlight = new Set();
+  async function loadD1Pnl(range, chain) {
+    if (!C.d1Api) return;
+    const key = range + "|" + chain;
+    if (d1PnlInFlight.has(key)) return;
+    d1PnlInFlight.add(key);
+    try {
+      const r = await fetch(C.d1Api + "/pnl?range=" + encodeURIComponent(range) + "&chain=" + encodeURIComponent(chain));
+      if (!r.ok) throw new Error("d1_http_" + r.status);
+      const j = await r.json();
+      if (!j || !Array.isArray(j.pnl)) throw new Error("d1_bad_json");
+      d1PnlCache.set(key, { at: Date.now(), data: j.pnl, ok: true });
+    } catch {
+      d1PnlCache.set(key, { at: Date.now(), data: null, ok: false });
+    } finally {
+      d1PnlInFlight.delete(key);
+      if (state.side === "pnl") renderPnl();
+    }
+  }
   function renderPnl() {
     const win = state.pnlWin || "7d";
-    $("sideTitle").innerHTML = 'PnL <span class="count">' + win + "</span>";
+    const winLabel = win === "all" ? "All" : win.toUpperCase();
+    $("sideTitle").innerHTML = 'PnL <span class="count">' + winLabel + "</span>";
+    const d1Key = win + "|" + state.chain;
+    const d1Entry = d1PnlCache.get(d1Key);
+    const d1Fresh = d1Entry && (Date.now() - d1Entry.at < 60000);
+    if (C.d1Api && !d1Fresh && !d1PnlInFlight.has(d1Key)) {
+      loadD1Pnl(win, state.chain);
+    }
+
+    // Use D1 persisted leaderboard when available and populated
+    if (d1Entry && d1Entry.ok && Array.isArray(d1Entry.data) && d1Entry.data.length > 0) {
+      const d1ById = new Map(d1Entry.data.map((r) => [r.id, r]));
+      const rows = baseList().map((s) => ({ s, d: d1ById.get(s.id) || null }));
+      if (!rows.length) {
+        $("playlist").innerHTML = periodBar("pnlWin") + '<div class="feed-empty">' + (state.followOnly ? "You are not following any streamers yet." : "No streamers match.") + "</div>";
+        return;
+      }
+      const active = rows.filter((x) => x.d && x.d.trades > 0);
+      const inactive = rows.filter((x) => !(x.d && x.d.trades > 0));
+      active.sort((a, b) => {
+        const diff = (b.d.realizedPnlUsd || 0) - (a.d.realizedPnlUsd || 0);
+        if (diff !== 0) return diff;
+        return (b.d.volumeUsd || 0) - (a.d.volumeUsd || 0);
+      });
+      const top = active.map(({ s, d }, i) => {
+        const wObj = { pnl: d.realizedPnlUsd, volume: d.volumeUsd, trades: d.trades, winRate: d.winRate, wins: d.wins, closed: (d.wins || 0) + (d.losses || 0) };
+        const extra = '<span class="sr-visible-details">' +
+          '<span class="metric-grid four">' +
+            metric("Realized PnL", '<span class="' + pnlClass(d.realizedPnlUsd) + '">' + fmtUsd(d.realizedPnlUsd) + "</span>", "", "Realized PnL from matched buys and sells") +
+            metric("Volume", usd(d.volumeUsd)) +
+            metric("Trades", String(d.trades)) +
+            metric("Win rate", winText(wObj), "", (d.wins || 0) + " winning / " + ((d.wins || 0) + (d.losses || 0)) + " closed") +
+          "</span>" +
+          '<span class="sr-visible-line"><span class="detail-l">Activity</span><span class="ellipsis">' +
+            (d.buys || 0) + " buys · " + (d.sells || 0) + " sells" + (d.lastTradeAt ? " · " + ago(d.lastTradeAt) : "") +
+          "</span></span></span>";
+        return streamerOpen(s, "p-rich") + streamerTop(s, "", '<span class="sr-rank">' + (i + 1) + "</span>", "", streamerStatsText(null, wObj, winLabel)) + extra + streamerEnd();
+      }).join("");
+      const bottom = inactive.map(({ s }) => streamerOpen(s, "sr-muted") + streamerTop(s, "", "", "", "") + streamerEnd()).join("");
+      $("playlist").innerHTML = periodBar("pnlWin") + top + (inactive.length ? '<div class="sr-group">No trades in this period <span class="count">' + inactive.length + "</span></div>" + bottom : "");
+      return;
+    }
+
+    // While D1 is loading for the first time and live overview isn't ready, show skeleton
     const ov = state.overview;
-    if (!ov) { $("playlist").innerHTML = periodBar(state.side === "trending" ? "trendWin" : "pnlWin") + overviewSkeleton(); loadOverview(); return; }
-    if (ov.error) { $("playlist").innerHTML = ldFail("Could not load PnL.", "pnl", retryOverview); return; }
+    if (!ov) {
+      $("playlist").innerHTML = periodBar("pnlWin") + overviewSkeleton();
+      loadOverview();
+      return;
+    }
+    if (ov.error && (!d1Entry || d1PnlInFlight.has(d1Key))) {
+      $("playlist").innerHTML = periodBar("pnlWin") + overviewSkeleton();
+      return;
+    }
+    if (ov.error) { $("playlist").innerHTML = periodBar("pnlWin") + '<div class="feed-empty">No trades recorded for this period yet.</div>'; return; }
+
+    // Graceful fallback to live overview windows
+    const ovWin = win === "all" ? "30d" : win;
     const byId = new Map((ov.pnl || []).map((r) => [r.id, r]));
-    const rows = baseList().map((s) => { const r = byId.get(s.id); return { s, r, w: r && r.windows ? r.windows[win] : null }; });
+    const rows = baseList().map((s) => { const r = byId.get(s.id); return { s, r, w: r && r.windows ? (r.windows[ovWin] || r.windows["7d"]) : null }; });
     if (!rows.length) { $("playlist").innerHTML = periodBar("pnlWin") + '<div class="feed-empty">' + (state.followOnly ? "You are not following any streamers yet." : "No streamers match.") + "</div>"; return; }
     const active = rows.filter((x) => x.w && x.w.trades > 0);
     const pendingRows = rows.filter((x) => !(x.w && x.w.trades > 0) && ((x.r && x.r.status === "loading") || (!x.r && ov.pending > 0)));
@@ -490,12 +566,9 @@
         '<span class="sr-visible-line"><span class="detail-l">Best trade</span><span class="ellipsis">' +
           (best ? '<b>' + esc(tokenLabel(best)) + '</b> <span class="' + pnlClass(best.pnl) + '">' + fmtUsd(best.pnl) + (best.pct != null ? " (" + pctText(best.pct) + ")" : "") + "</span>" : "—") +
         "</span></span></span>";
-      return streamerOpen(s, "p-rich") + streamerTop(s, "", '<span class="sr-rank">' + (i + 1) + "</span>", "", streamerStatsText(r, w, win)) + extra + streamerEnd();
+      return streamerOpen(s, "p-rich") + streamerTop(s, "", '<span class="sr-rank">' + (i + 1) + "</span>", "", streamerStatsText(r, w, winLabel)) + extra + streamerEnd();
     }).join("");
-    const bottom = inactive.map(({ s, r }) => {
-      const info = noDataText(r);
-      return streamerOpen(s, "sr-muted") + streamerTop(s, "", "", "", streamerStatsText(r, null, win)) + streamerEnd();
-    }).join("");
+    const bottom = inactive.map(({ s, r }) => streamerOpen(s, "sr-muted") + streamerTop(s, "", "", "", streamerStatsText(r, null, winLabel)) + streamerEnd()).join("");
     $("playlist").innerHTML = periodBar("pnlWin") + top + (pendingRows.length ? ldRows("pnl", Math.min(3, pendingRows.length)) : "") + (inactive.length ? '<div class="sr-group">No trades in this period <span class="count">' + inactive.length + "</span></div>" + bottom : "");
   }
   function renderTrending() {
@@ -2797,7 +2870,115 @@
     });
     if (state.current) renderTokenBar();
   }, 15000);
-  window.COPYLIVE = { walletIcon, ldRows, ldLabel, ldFail, ldSet, ldGet, ldCacheGet, ldSync, retryOverview, fullWalletHtml, usd, pnlClass, winText, tokenLabel, tokenText, state, openSolSwap, getSettings, DEFAULT_SETTINGS, recordCopyTrade, txLink, openWalletModal, disconnectWallet, ensureEvmChain, connectWallet, toast, store, esc, short, ago, fmtNum, fmtUsd, avatarHtml, chainBadges, displayChains, chainLabel, platformName, selectStreamer, tradeAction, isFollowed, toggleFollow, starHtml, renderSidebar, loadOverview, showPanel, openEvmSwap };
+
+  // ---------- submit a streamer modal ----------
+  let subPlatform = "twitch";
+  function makeWalletRow(chain, addr) {
+    const row = document.createElement("div");
+    row.className = "submit-wallet-row";
+    row.innerHTML =
+      '<div class="submit-chain-seg" role="radiogroup" aria-label="Chain">' +
+        ["solana", "base", "bnb"].map((c) => '<button type="button" class="seg-btn' + (c === chain ? " is-active" : "") + '" data-wchain="' + c + '" aria-pressed="' + (c === chain) + '">' + (c === "solana" ? "SOL" : c === "base" ? "BASE" : "BNB") + "</button>").join("") +
+      '</div>' +
+      '<input class="submit-input" type="text" data-waddr placeholder="Wallet address" value="' + esc(addr || "") + '" maxlength="80">' +
+      '<button type="button" class="icon-btn" data-wdel aria-label="Remove wallet" title="Remove"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>';
+    row.addEventListener("click", (e) => {
+      const cb = e.target.closest("[data-wchain]");
+      if (cb) {
+        row.querySelectorAll("[data-wchain]").forEach((x) => { x.classList.toggle("is-active", x === cb); x.setAttribute("aria-pressed", x === cb); });
+        return;
+      }
+      if (e.target.closest("[data-wdel]")) {
+        const list = $("subWallets");
+        if (list.children.length > 1) row.remove();
+        else row.querySelector("[data-waddr]").value = "";
+      }
+    });
+    return row;
+  }
+  function openSubmitModal() {
+    const m = $("submitModal");
+    if (!m) return;
+    const status = $("subStatus");
+    if (status) { status.hidden = true; status.className = "submit-status"; status.textContent = ""; }
+    const wBox = $("subWallets");
+    if (wBox && !wBox.children.length) wBox.appendChild(makeWalletRow("solana", ""));
+    m.hidden = false;
+    setTimeout(() => { $("subName")?.focus(); }, 30);
+  }
+  if ($("openSubmitBtn")) $("openSubmitBtn").onclick = openSubmitModal;
+  if ($("subCancelBtn")) $("subCancelBtn").onclick = () => { $("submitModal").hidden = true; };
+  if ($("subPlatformSeg")) {
+    $("subPlatformSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-plat]");
+      if (!b) return;
+      subPlatform = b.dataset.plat;
+      $("subPlatformSeg").querySelectorAll("[data-plat]").forEach((x) => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b); });
+      const ch = $("subChannel");
+      if (ch) {
+        const ph = { twitch: "https://twitch.tv/username", kick: "https://kick.com/username", spark: "https://tryspark.live/...", youtube: "https://youtube.com/@handle" };
+        ch.placeholder = ph[subPlatform] || "https://...";
+      }
+    });
+  }
+  if ($("subAddWallet")) {
+    $("subAddWallet").onclick = () => {
+      const wBox = $("subWallets");
+      if (wBox && wBox.children.length < 6) wBox.appendChild(makeWalletRow("solana", ""));
+    };
+  }
+  if ($("submitStreamerForm")) {
+    $("submitStreamerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = $("subStatus");
+      const btn = $("subSubmitBtn");
+      const setSt = (msg, ok) => {
+        status.hidden = false;
+        status.className = "submit-status " + (ok ? "is-ok" : "is-err");
+        status.textContent = msg;
+      };
+      const wallets = [...$("subWallets").querySelectorAll(".submit-wallet-row")].map((row) => {
+        const active = row.querySelector("[data-wchain].is-active");
+        const addr = (row.querySelector("[data-waddr]")?.value || "").trim();
+        return { chain: active ? active.dataset.wchain : "solana", address: addr };
+      }).filter((w) => w.address);
+      const payload = {
+        name: ($("subName")?.value || "").trim(),
+        platform: subPlatform,
+        channel_url: ($("subChannel")?.value || "").trim(),
+        x_handle: ($("subX")?.value || "").trim(),
+        wallets,
+        evidence_url: ($("subEvidence")?.value || "").trim(),
+        website: ($("submitStreamerForm").querySelector('input[name="website"]')?.value || "").trim(),
+      };
+      if (payload.name.length < 2) { setSt("Please enter the streamer display name.", false); return; }
+      if (!/^https?:\/\//i.test(payload.channel_url)) { setSt("Please enter a valid channel URL starting with https://.", false); return; }
+      if (!payload.wallets.length) { setSt("Please add at least one public wallet address.", false); return; }
+      btn.disabled = true;
+      btn.textContent = "Submitting…";
+      try {
+        const r = await fetch((C.d1Api || "") + "/submissions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) throw new Error(j.error || "Could not submit right now.");
+        setSt("Submission received. Our team will verify the wallet and add the streamer to the registry.", true);
+        $("submitStreamerForm").reset();
+        $("subWallets").innerHTML = "";
+        $("subWallets").appendChild(makeWalletRow("solana", ""));
+        toast("Streamer submitted for review", "success");
+      } catch (err) {
+        setSt(err.message || "Could not submit right now.", false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit for review";
+      }
+    });
+  }
+
+  window.COPYLIVE = { openSubmitModal, walletIcon, ldRows, ldLabel, ldFail, ldSet, ldGet, ldCacheGet, ldSync, retryOverview, fullWalletHtml, usd, pnlClass, winText, tokenLabel, tokenText, state, openSolSwap, getSettings, DEFAULT_SETTINGS, recordCopyTrade, txLink, openWalletModal, disconnectWallet, ensureEvmChain, connectWallet, toast, store, esc, short, ago, fmtNum, fmtUsd, avatarHtml, chainBadges, displayChains, chainLabel, platformName, selectStreamer, tradeAction, isFollowed, toggleFollow, starHtml, renderSidebar, loadOverview, showPanel, openEvmSwap };
   // ---------- desktop theater mode ----------
   (() => {
     const key = "copylive.theater";

@@ -108,7 +108,7 @@
         '<div class="sp-id"><div class="sp-name-line"><h1 class="sp-name">' + esc(s.name) + "</h1>" + (s.live ? '<span class="badge-live"><i class="live-dot"></i>LIVE</span>' + (s.viewers != null ? '<span class="who-viewers">' + fmtNum(s.viewers) + " watching</span>" : "") : '<span class="offline-dot">Offline</span>') + "</div>" +
         '<div class="sp-links">' + links.join("") + "</div></div>" +
         '<div class="sp-actions"><button class="btn ' + (followed ? "btn-ghost is-following" : "btn-primary") + '" id="spFollow">' + star + (followed ? "Following" : "Follow") + "</button>" +
-        '<a class="btn btn-ghost" href="./?s=' + esc(s.id) + '" id="spWatch">Watch stream</a></div>' +
+        '<a class="btn btn-ghost" href="./?s=' + esc(s.id) + '" id="spWatch">Watch stream</a><button class="btn btn-ghost" id="spSubmitBtn" type="button">Submit streamer</button></div>' +
       "</div>" +
       '<div class="sp-grid">' +
         '<div class="panel sp-card" id="spStatsCard"><div class="panel-head"><h2 class="panel-title">Stats <span class="count">7d</span></h2></div><div class="stat-grid" id="spStats"></div></div>' +
@@ -117,13 +117,36 @@
           (walletRows.length ? '<div class="sp-conf"><div class="kv"><span>Wallet source</span><span>' + esc(confLabel) + (confLinks ? " · " + confLinks : "") + '</span></div><div class="kv"><span>Confidence</span><span class="conf-tag">' + esc(s.confidence && s.confidence !== "no wallet found" ? s.confidence : "—") + "</span></div></div>" : "") +
         "</div></div>" +
       "</div>" +
-      '<div class="panel sp-card sp-feed"><div class="panel-head"><h2 class="panel-title">Recent trades</h2><div class="feed-chains sp-chains" id="spChains">' + (chains.length > 1 ? chains.map((c) => '<button class="f-tab' + (c === spChain ? " is-active" : "") + '" data-chain="' + c + '"><i class="cdot c-' + c + '"></i>' + A.chainLabel(c) + "</button>").join("") : "") + "</div></div>" +
-      '<div class="feed-list" id="spFeed">' + skeletonRows(5) + "</div></div>" +
+      '<div class="panel sp-card sp-chart-card" id="spChartCard">' +
+        '<div class="panel-head sp-chart-head"><h2 class="panel-title">Realized PnL</h2>' +
+          '<div class="seg" id="spChartRange" role="group" aria-label="Chart range">' +
+            [["24h", "24H"], ["7d", "7D"], ["30d", "30D"], ["all", "All"]].map(([v, l]) => '<button type="button" class="seg-btn' + (v === spChartRange ? " is-active" : "") + '" data-crange="' + v + '" aria-pressed="' + (v === spChartRange) + '">' + l + "</button>").join("") +
+          "</div></div>" +
+        '<div class="sp-chart-summary" id="spChartSummary"></div>' +
+        '<div class="pnl-chart-wrap" id="spChartWrap"><div class="skel pnl-chart-skel"></div></div>' +
+      "</div>" +
+      '<div class="panel sp-card sp-streams-card" id="spStreamsCard">' +
+        '<div class="panel-head"><h2 class="panel-title">Stream history</h2></div>' +
+        '<div class="stream-hist-list" id="spStreams">' + skeletonRows(3) + "</div>" +
+      "</div>" +
+      '<div class="panel sp-card sp-feed"><div class="panel-head"><h2 class="panel-title">Trade history</h2><div class="feed-chains sp-chains" id="spChains">' + (chains.length > 1 ? chains.map((c) => '<button class="f-tab' + (c === spChain ? " is-active" : "") + '" data-chain="' + c + '"><i class="cdot c-' + c + '"></i>' + A.chainLabel(c) + "</button>").join("") : "") + "</div></div>" +
+      '<div class="feed-list" id="spFeed">' + skeletonRows(5) + '</div><div class="sp-load-more-wrap" id="spLoadMoreWrap" hidden><button type="button" class="btn btn-ghost btn-sm" id="spLoadMore">Load more trades</button></div></div>' +
     "</div>";
     document.getElementById("spFollow").onclick = () => { A.toggleFollow(s.id); renderStreamer(s.id); };
     document.getElementById("spWatch").onclick = (e) => { e.preventDefault(); location.hash = ""; A.selectStreamer(s.id); };
+    const subBtn = document.getElementById("spSubmitBtn");
+    if (subBtn && A.openSubmitModal) subBtn.onclick = () => A.openSubmitModal();
     document.getElementById("spChains").onclick = (e) => { const b = e.target.closest(".f-tab"); if (!b) return; spChain = b.dataset.chain; renderStreamer(s.id); };
+    document.getElementById("spChartRange").onclick = (e) => {
+      const b = e.target.closest("[data-crange]");
+      if (!b) return;
+      spChartRange = b.dataset.crange;
+      document.querySelectorAll("#spChartRange [data-crange]").forEach((x) => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b); });
+      loadPnlChart(s);
+    };
     loadStats(s);
+    loadPnlChart(s);
+    loadStreamHistory(s);
     loadSpFeed(s, chains);
   }
   function statBox(label, val) { return '<div class="stat"><span class="stat-label">' + label + '</span><span class="stat-val">' + val + "</span></div>"; }
@@ -199,13 +222,221 @@
       if (r.page === "streamer" && r.id === s.id) loadStats(s);
     } catch (e) {}
   }
+
+  let spChartRange = "all";
+  let spChartSeq = 0;
+
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (h > 0) return h + "h " + m + "m";
+    return Math.max(1, m) + "m";
+  }
+
+  function fmtDateShort(ts) {
+    try {
+      return new Date(ts * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    } catch { return ""; }
+  }
+
+  async function loadPnlChart(s) {
+    const wrap = document.getElementById("spChartWrap");
+    const sumEl = document.getElementById("spChartSummary");
+    if (!wrap || !sumEl) return;
+    const seq = ++spChartSeq;
+    wrap.innerHTML = '<div class="skel pnl-chart-skel"></div>';
+    if (!C.d1Api) { wrap.innerHTML = '<div class="pnl-chart-empty">No PnL history recorded yet.</div>'; return; }
+    try {
+      const r = await fetch(C.d1Api + "/streamer/" + encodeURIComponent(s.id) + "/pnl?range=" + encodeURIComponent(spChartRange));
+      if (!r.ok) throw new Error("chart_err");
+      const j = await r.json();
+      if (seq !== spChartSeq || document.getElementById("spChartWrap") !== wrap) return;
+      const sm = j.summary || {};
+      sumEl.innerHTML =
+        '<div class="sp-chart-stat"><span class="sp-chart-stat-l">Realized PnL</span><span class="sp-chart-stat-v ' + A.pnlClass(sm.realizedPnlUsd) + '">' + A.fmtUsd(sm.realizedPnlUsd || 0) + "</span></div>" +
+        '<div class="sp-chart-stat"><span class="sp-chart-stat-l">Volume</span><span class="sp-chart-stat-v">' + A.usd(sm.volumeUsd || 0) + "</span></div>" +
+        '<div class="sp-chart-stat"><span class="sp-chart-stat-l">Trades</span><span class="sp-chart-stat-v">' + fmtNum(sm.trades || 0) + "</span></div>" +
+        '<div class="sp-chart-stat"><span class="sp-chart-stat-l">Win rate</span><span class="sp-chart-stat-v">' + (sm.winRate != null ? sm.winRate + "%" : "—") + "</span></div>";
+      renderPnlSvg(wrap, j.series || []);
+    } catch {
+      if (seq !== spChartSeq || document.getElementById("spChartWrap") !== wrap) return;
+      sumEl.innerHTML = "";
+      wrap.innerHTML = '<div class="pnl-chart-empty">No PnL history recorded for this period yet.</div>';
+    }
+  }
+
+  function renderPnlSvg(wrap, series) {
+    if (!series.length) {
+      wrap.innerHTML = '<div class="pnl-chart-empty">No realized PnL points in this period yet.</div>';
+      return;
+    }
+    const pts = series.length === 1 ? [{ day: series[0].day, pnlUsd: 0, cumPnlUsd: 0, trades: 0 }, series[0]] : series;
+    const W = 920, H = 210, padL = 66, padR = 16, padT = 16, padB = 26;
+    const innerW = W - padL - padR, innerH = H - padT - padB;
+    const vals = pts.map((p) => Number(p.cumPnlUsd || 0));
+    let minV = Math.min(0, ...vals), maxV = Math.max(0, ...vals);
+    if (maxV - minV < 1) { maxV += 10; minV -= 10; }
+    const pad = (maxV - minV) * 0.12;
+    minV -= pad; maxV += pad;
+
+    const xOf = (i) => padL + (i / Math.max(1, pts.length - 1)) * innerW;
+    const yOf = (v) => padT + ((maxV - v) / (maxV - minV)) * innerH;
+    const lastVal = vals[vals.length - 1];
+    const up = lastVal >= 0;
+    const stroke = up ? "#1faa6b" : "#e5484d";
+    const gradId = "pnlGrad" + Math.floor(Math.random() * 1e6);
+
+    const lineD = pts.map((p, i) => (i === 0 ? "M" : "L") + xOf(i).toFixed(1) + "," + yOf(p.cumPnlUsd).toFixed(1)).join(" ");
+    const zeroY = Math.min(padT + innerH, Math.max(padT, yOf(0)));
+    const areaD = lineD + " L" + xOf(pts.length - 1).toFixed(1) + "," + (padT + innerH).toFixed(1) + " L" + xOf(0).toFixed(1) + "," + (padT + innerH).toFixed(1) + " Z";
+
+    const yTicks = [maxV, (maxV + minV) / 2, minV];
+    const gridHtml = yTicks.map((v) => {
+      const y = yOf(v).toFixed(1);
+      return '<line class="pnl-chart-grid" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y + '" y2="' + y + '"/>' +
+        '<text class="pnl-chart-axis" x="' + (padL - 8) + '" y="' + (Number(y) + 4) + '" text-anchor="end">' + esc(A.fmtUsd(v)) + "</text>";
+    }).join("");
+
+    const xLabels = [0, Math.floor((pts.length - 1) / 2), pts.length - 1]
+      .filter((v, i, a) => a.indexOf(v) === i)
+      .map((idx) => '<text class="pnl-chart-axis" x="' + xOf(idx).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (idx === 0 ? "start" : idx === pts.length - 1 ? "end" : "middle") + '">' + esc(pts[idx].day.slice(5)) + "</text>")
+      .join("");
+
+    const dots = pts.map((p, i) =>
+      '<circle class="pnl-pt" data-idx="' + i + '" cx="' + xOf(i).toFixed(1) + '" cy="' + yOf(p.cumPnlUsd).toFixed(1) + '" r="3.5" fill="' + stroke + '" opacity="' + (i === pts.length - 1 ? "1" : "0") + '"/>'
+    ).join("");
+
+    wrap.innerHTML =
+      '<div class="pnl-chart-tip" id="spChartTip" hidden></div>' +
+      '<svg class="pnl-chart-svg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Realized PnL chart">' +
+        '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="' + stroke + '" stop-opacity="0.28"/>' +
+          '<stop offset="100%" stop-color="' + stroke + '" stop-opacity="0.01"/>' +
+        "</linearGradient></defs>" +
+        gridHtml +
+        '<line class="pnl-chart-zero" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + zeroY.toFixed(1) + '" y2="' + zeroY.toFixed(1) + '"/>' +
+        '<path d="' + areaD + '" fill="url(#' + gradId + ')"/>' +
+        '<path d="' + lineD + '" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+        dots + xLabels +
+      "</svg>";
+
+    const svg = wrap.querySelector("svg");
+    const tip = document.getElementById("spChartTip");
+    if (svg && tip) {
+      svg.addEventListener("mousemove", (e) => {
+        const rect = svg.getBoundingClientRect();
+        const relX = ((e.clientX - rect.left) / rect.width) * W;
+        let bestI = 0, bestD = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const d = Math.abs(xOf(i) - relX);
+          if (d < bestD) { bestD = d; bestI = i; }
+        }
+        const p = pts[bestI];
+        svg.querySelectorAll(".pnl-pt").forEach((c, idx) => c.setAttribute("opacity", idx === bestI ? "1" : "0"));
+        tip.hidden = false;
+        tip.innerHTML = '<span>' + esc(p.day) + '</span><span class="' + A.pnlClass(p.cumPnlUsd) + '">Cum ' + A.fmtUsd(p.cumPnlUsd) + '</span><span class="' + A.pnlClass(p.pnlUsd) + '">Day ' + A.fmtUsd(p.pnlUsd) + "</span>";
+      });
+      svg.addEventListener("mouseleave", () => {
+        tip.hidden = true;
+        svg.querySelectorAll(".pnl-pt").forEach((c, idx) => c.setAttribute("opacity", idx === pts.length - 1 ? "1" : "0"));
+      });
+    }
+  }
+
+  async function loadStreamHistory(s) {
+    const box = document.getElementById("spStreams");
+    if (!box) return;
+    if (!C.d1Api) { box.innerHTML = '<div class="feed-empty">No recorded stream sessions yet.</div>'; return; }
+    try {
+      const r = await fetch(C.d1Api + "/streamer/" + encodeURIComponent(s.id) + "/streams?limit=20");
+      if (!r.ok) throw new Error("streams_err");
+      const j = await r.json();
+      if (document.getElementById("spStreams") !== box) return;
+      const list = j.sessions || [];
+      if (!list.length) {
+        box.innerHTML = '<div class="feed-empty">No recorded stream sessions yet. Sessions appear automatically once the streamer goes live.</div>';
+        return;
+      }
+      box.innerHTML = list.map((ss) =>
+        '<div class="stream-hist-row">' +
+          '<div class="sh-main"><span class="sh-title">' + esc(ss.title || (A.platformName(ss.platform) + " stream")) + '</span><span class="sh-meta">' +
+            (ss.isLive ? '<span class="badge-live"><i class="live-dot"></i>LIVE</span>' : '<span>' + esc(fmtDateShort(ss.startedAt)) + "</span>") +
+            "<span>" + esc(A.platformName(ss.platform)) + "</span></span></div>" +
+          '<div class="sh-cell"><span class="sh-cell-l">Duration</span><span class="sh-cell-v">' + esc(fmtDur(ss.durationSec)) + "</span></div>" +
+          '<div class="sh-cell sh-hide-sm"><span class="sh-cell-l">Peak viewers</span><span class="sh-cell-v">' + fmtNum(ss.peakViewers || 0) + "</span></div>" +
+          '<div class="sh-cell"><span class="sh-cell-l">Live trades</span><span class="sh-cell-v">' + fmtNum(ss.tradesDuring || 0) + "</span></div>" +
+        "</div>"
+      ).join("");
+    } catch {
+      if (document.getElementById("spStreams") === box) {
+        box.innerHTML = '<div class="feed-empty">No recorded stream sessions yet.</div>';
+      }
+    }
+  }
+
   let spSeq = 0;
-  async function loadSpFeed(s, chains) {
+  let spD1Offset = 0;
+  let spD1Total = 0;
+  function mapD1Trade(t) {
+    const txUrl = t.chain === "solana" ? "https://solscan.io/tx/" + t.tx
+      : t.chain === "base" ? "https://basescan.org/tx/" + t.tx
+      : "https://bscscan.com/tx/" + t.tx;
+    return {
+      chain: t.chain,
+      side: t.side,
+      mint: t.tokenAddress,
+      symbol: t.tokenSymbol || short(t.tokenAddress),
+      amount: t.tokenAmount,
+      quoteSymbol: t.quoteSymbol,
+      quoteAmount: t.quoteAmount,
+      usdValue: t.usdValue,
+      time: t.ts,
+      tx: t.tx,
+      txUrl,
+      wallet: t.wallet,
+      icon: null,
+    };
+  }
+  async function loadSpFeed(s, chains, append) {
     const box = document.getElementById("spFeed");
+    const moreWrap = document.getElementById("spLoadMoreWrap");
+    const moreBtn = document.getElementById("spLoadMore");
+    if (!box) return;
+    if (!append) { spD1Offset = 0; spD1Total = 0; }
     const seq = ++spSeq;
-    if (!chains.length) { box.innerHTML = '<div class="feed-empty">No public wallet linked for this streamer.</div>'; A.ldSet("profile-feed", "", ""); return; }
-    const url = C.api + "?action=trades&id=" + encodeURIComponent(s.id) + "&chain=" + spChain;
+    if (!chains.length) { box.innerHTML = '<div class="feed-empty">No public wallet linked for this streamer.</div>'; if (moreWrap) moreWrap.hidden = true; A.ldSet("profile-feed", "", ""); return; }
     const current = () => seq === spSeq && document.getElementById("spFeed") === box;
+
+    // Try D1 persisted trade history first
+    if (C.d1Api) {
+      if (!append) box.innerHTML = skeletonRows(5);
+      try {
+        const d1Url = C.d1Api + "/streamer/" + encodeURIComponent(s.id) + "/trades?limit=25&offset=" + spD1Offset + "&chain=" + encodeURIComponent(spChain);
+        const r = await fetch(d1Url);
+        if (r.ok) {
+          const j = await r.json();
+          if (!current()) return;
+          if (j && Array.isArray(j.trades) && (j.trades.length > 0 || append)) {
+            const mapped = j.trades.map(mapD1Trade);
+            spTrades = append ? spTrades.concat(mapped) : mapped;
+            spD1Offset += mapped.length;
+            spD1Total = j.total || spTrades.length;
+            box.innerHTML = spTrades.map((t, i) => tradeRow(t, i)).join("");
+            if (moreWrap && moreBtn) {
+              moreWrap.hidden = spTrades.length >= spD1Total;
+              moreBtn.onclick = () => loadSpFeed(s, chains, true);
+            }
+            A.ldSet("profile-feed", "", "");
+            return;
+          }
+        }
+      } catch {}
+    }
+
+    // Silent fallback to live PHP feed
+    if (moreWrap) moreWrap.hidden = true;
+    const url = C.api + "?action=trades&id=" + encodeURIComponent(s.id) + "&chain=" + spChain;
     const header = () => current() ? box.parentElement.querySelector(":scope > .panel-head") : null;
     const draw = (j) => {
       spTrades = j.trades || [];
@@ -253,7 +484,7 @@
       '<a class="back-link" href="#">' + ICON.back + "Back to streams</a>" +
       '<div class="sp-hero panel"><span class="chip-avatar prof-avatar">' + (sol || evm ? A.walletIcon(stateWalletForProfile(sol, evm).id, null, stateWalletForProfile(sol, evm).provider || null) : "") + '</span><div class="sp-id"><div class="sp-name-line"><h1 class="sp-name">Your profile</h1></div>' +
       '<div class="sp-links"><span class="muted">' + (sol || evm ? [sol ? sol.name : null, evm ? evm.name : null].filter(Boolean).join(" and ") + " connected" : "No wallet connected") + "</span></div></div>" +
-      '<div class="sp-actions">' + (sol && evm ? "" : '<button class="btn btn-primary" id="pfConnect">' + (sol || evm ? "Connect another wallet" : "Connect wallet") + "</button>") + "</div></div>" +
+      '<div class="sp-actions">' + (sol && evm ? "" : '<button class="btn btn-primary" id="pfConnect">' + (sol || evm ? "Connect another wallet" : "Connect wallet") + "</button>") + '<button class="btn btn-ghost" id="pfSubmitBtn" type="button">Submit streamer</button>' + "</div></div>" +
       '<div class="pf-grid">' +
         '<div class="panel sp-card" id="pfBalanceCard"><div class="panel-head"><h2 class="panel-title">Wallets and balances</h2><button class="btn btn-ghost btn-sm" id="pfRefresh">Refresh</button></div><div class="pf-balances" id="pfBalances">' + balanceHtml(sol, evm) + "</div></div>" +
         '<div class="panel sp-card"><div class="panel-head"><h2 class="panel-title">Settings</h2></div><form class="pf-settings" id="pfSettings" autocomplete="off">' +

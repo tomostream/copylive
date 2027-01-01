@@ -3,6 +3,7 @@ window.COPYLIVE_CONFIG = {
   brand: "CopyLive",
   domain: "copylive.fun",
   api: "api/index.php",
+  d1Api: "https://copylive-collector.gooddevweb3.workers.dev/api",
   refresh: { liveMs: 60000, tradesMs: 15000 },
   twitchParents: ["copylive.fun", "www.copylive.fun", "localhost", "127.0.0.1"],
   chains: {

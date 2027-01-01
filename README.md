@@ -9,6 +9,7 @@
     <img src="https://img.shields.io/badge/BNB_Chain-C99700?style=flat-square&amp;logo=bnbchain&amp;logoColor=white" alt="BNB Chain">
     <br>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555?style=flat-square" alt="MIT license"></a>
+    <img src="https://img.shields.io/badge/Cloudflare_Workers_%2B_D1-F38020?style=flat-square&amp;logo=cloudflare&amp;logoColor=white" alt="Cloudflare Workers + D1">
     <img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&amp;logo=php&amp;logoColor=white" alt="PHP 8.2+">
     <img src="https://img.shields.io/badge/JavaScript-vanilla-D4B106?style=flat-square&amp;logo=javascript&amp;logoColor=black" alt="Vanilla JavaScript">
   </p>
@@ -31,17 +32,18 @@
 
 CopyLive puts crypto trader livestreams side by side with the live trades from their onchain wallets. Pick a streamer, watch the broadcast, and follow the buys and sells as they happen on Solana, Base and BNB Chain. If you want to trade the same token, you can get a quote and sign the swap from the same screen.
 
-It runs on a lean PHP API layer and a zero-build HTML, CSS and JavaScript frontend, so it ships fast, loads fast and deploys anywhere PHP runs.
+It runs on Cloudflare Workers and Cloudflare D1 (SQLite at the edge) for persistent trade indexing, realized PnL analytics, and stream session tracking, paired with a lean PHP API layer and a zero-build HTML, CSS and JavaScript frontend.
 
 ## Features
 
 - **Multi-platform streams.** One playlist for Twitch, Kick and Spark, with live status, viewer counts and stream titles. Search by name, filter by chain, or show only the streamers you follow. When a streamer is offline, the player shows highlights from recent clips and past broadcasts.
 - **Live wallet trades.** Buy and sell activity refreshes every 15 seconds by default. Full wallet addresses are shown with a copy button and links to Solscan, Basescan and BscScan.
 - **Built-in swap panel.** Buy and sell without leaving the stream. The panel shows the expected output, minimum received, price impact and route before you approve anything in your wallet.
-- **PnL leaderboard and Trending.** Rank streamers by realized profit and loss, calculated from average cost, and see which tokens the most tracked streamers are buying over 24 hours, 7 days and 30 days.
+- **PnL leaderboard and Trending.** Rank streamers by realized profit and loss across 24H, 7D, 30D, and all-time ranges backed by persistent D1 history, and see which tokens the most tracked streamers are buying.
 - **Token info bar.** Price, 24-hour change, market cap, liquidity, volume, holder count when available, and token age, along with the token address and external links.
 - **Theater mode.** Collapse the streamer sidebar on desktop to give the video more room. Toggle it with the <kbd>T</kbd> key.
-- **Streamer profiles.** Each profile lists social accounts, stream links, wallet sources, trading stats and recent trades per chain.
+- **Streamer profiles.** Each profile includes an interactive realized PnL chart (24H, 7D, 30D, All), persistent paginated trade history, recorded stream sessions with duration and peak viewers, verified wallet sources, and social links.
+- **Streamer submissions.** Built-in submission workflow backed by Cloudflare D1 with server-side validation and per-IP rate limiting.
 - **Viewer wallet and profile.** Connect Phantom, Solflare or Backpack on Solana, and MetaMask, Coinbase Wallet, Rabby or other EIP-6963 wallets on EVM chains. Your profile shows balances, followed streamers, your trades made through CopyLive, and default trade settings.
 
 ## Screenshots
@@ -70,16 +72,15 @@ On Base and BNB Chain, CopyLive compares quotes across the supported routes and 
 
 ## How it works
 
-The browser reads live status, trades, market data and Solana swap quotes through a single PHP API. Provider keys stay on the server. A server-side caching layer with stale-while-revalidate keeps responses instant while fresh data is pulled in the background.
+A scheduled Cloudflare Worker (`copylive-collector`) runs every two minutes to index new onchain swaps across Solana, Base, and BNB Chain, track live stream sessions and peak viewers, and materialize daily realized PnL snapshots into Cloudflare D1 (SQLite at the edge). The browser reads persistent leaderboards, PnL time series, paginated trade history, and stream sessions directly from the edge Worker API, while live room feeds, market data, and swap quotes flow through the PHP API layer. Provider keys stay server-side and in Worker secrets.
 
 ```mermaid
 flowchart LR
     B["Browser<br/>HTML, CSS, vanilla JavaScript"]
     V["Streaming platforms<br/>Twitch, Kick, Spark"]
+    WAPI["Cloudflare Worker<br/>copylive-collector (cron + REST API)"]
+    D1[("Cloudflare D1<br/>SQLite at the edge<br/>trades, pnl_daily, sessions, submissions")]
     A["PHP API<br/>api/index.php"]
-    K["Server-side keys<br/>cl-data/keys.php or environment"]
-    C[("Cache layer<br/>stale-while-revalidate")]
-    S[/"Streamer registry<br/>verified wallets"/]
     H["Chain data<br/>Helius, Alchemy, public RPCs"]
     M["Market data<br/>DexScreener, CoinGecko, Jupiter, GoPlus, Pump.fun"]
     L["Stream status and highlights<br/>Twitch, Kick, Spark, YouTube"]
@@ -87,10 +88,11 @@ flowchart LR
     D["Jupiter, Uniswap, Aerodrome, PancakeSwap"]
 
     V -->|Embedded players| B
-    B -->|JSON over HTTP| A
-    K --> A
-    S --> A
-    A <--> C
+    B -->|PnL, charts, history, submissions| WAPI
+    WAPI <--> D1
+    WAPI -->|2-min cron indexer| H
+    WAPI -->|Live session tracking| L
+    B -->|Live room feeds & swaps| A
     A --> H
     A --> M
     A --> L
@@ -98,7 +100,7 @@ flowchart LR
     W -->|Signed swap| D
 ```
 
-By default, the frontend polls trade feeds every 15 seconds and live status every 60 seconds. These intervals are set in [assets/config.js](assets/config.js).
+By default, the frontend polls active room trade feeds every 15 seconds and live status every 60 seconds, while the Cloudflare Worker collector continuously indexes all tracked wallets in the background. Intervals and API endpoints are configured in [assets/config.js](assets/config.js).
 
 ### API
 
@@ -112,12 +114,24 @@ By default, the frontend polls trade feeds every 15 seconds and live status ever
 | `api/index.php?action=balances` | GET | Balances for a viewer's public addresses |
 | `api/index.php?action=swap` | POST | Swap quotes, Solana transaction builds and allowed RPC calls |
 
+### Edge Collector API (Cloudflare Workers + D1)
+
+| Endpoint | Method | Returns |
+| --- | --- | --- |
+| `/api/pnl?range=24h\|7d\|30d\|all&chain=all\|solana\|base\|bnb` | GET | Persistent realized PnL leaderboard across all time ranges |
+| `/api/streamer/:id/pnl?range=24h\|7d\|30d\|all` | GET | Per-streamer realized PnL summary and daily cumulative time series |
+| `/api/streamer/:id/trades?limit=50&offset=0&chain=all` | GET | Paginated persistent trade history for a streamer |
+| `/api/streamer/:id/streams?limit=25` | GET | Recorded stream sessions with duration, peak viewers, and live trade counts |
+| `/api/submissions` | POST | Validated, rate-limited streamer submission queue stored in D1 |
+| `/api/health` | GET | Service health and D1 table counts |
+
 ## Tech stack
 
 | Layer | Technology |
 | --- | --- |
 | Frontend | HTML, CSS, vanilla JavaScript, Geist and Geist Mono |
-| Backend | PHP 8.2+, cURL, server-side cache layer |
+| Edge & Database | Cloudflare Workers (cron collector + REST API), Cloudflare D1 (SQLite at the edge) |
+| Backend | PHP 8.2+, cURL, server-side caching layer |
 | Streaming | Embedded players from Twitch, Kick and Spark; hls.js for some recorded streams |
 | Blockchain | Helius, Alchemy, public JSON-RPC endpoints, @solana/web3.js |
 | Swaps | Jupiter, Uniswap, Aerodrome, PancakeSwap |
@@ -144,6 +158,10 @@ copylive/
 ├── data/
 │   ├── .htaccess           # Deny direct web access
 │   └── streamers.csv       # Streamer registry: channels, wallets and evidence
+├── worker/
+│   ├── wrangler.toml       # Cloudflare Worker configuration and D1 binding
+│   ├── schema.sql          # Cloudflare D1 schema and indexes
+│   └── src/index.js        # Cron collector, PnL rollup engine, and REST API
 └── docs/                   # README screenshots
 ```
 

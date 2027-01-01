@@ -25,7 +25,7 @@
 <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=34">
+<link rel="stylesheet" href="assets/app.css?v=36">
 </head>
 <body>
 <header class="topbar">
@@ -64,6 +64,7 @@
       </div>
     </div>
     <div class="playlist-list" id="playlist"><div class="skel-list" id="playlistSkel"></div></div>
+    <div class="side-foot"><button class="btn btn-ghost side-submit-btn" id="openSubmitBtn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Submit a streamer</button></div>
   </aside>
 
   <section class="stage">
@@ -128,6 +129,55 @@
   </div>
 </div>
 
+<div class="modal" id="submitModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card submit-card" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
+    <div class="modal-head"><h2 id="submitModalTitle">Submit a streamer</h2><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+    <form class="submit-form" id="submitStreamerForm" novalidate autocomplete="off">
+      <div class="submit-honeypot" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="submit-field">
+        <label class="submit-label" for="subName">Display name</label>
+        <input class="submit-input" id="subName" name="name" type="text" placeholder="e.g. Ansem" required maxlength="80">
+      </div>
+      <div class="submit-field">
+        <span class="submit-label">Streaming platform</span>
+        <div class="seg submit-plat-seg" id="subPlatformSeg" role="radiogroup" aria-label="Streaming platform">
+          <button type="button" class="seg-btn is-active" data-plat="twitch" aria-pressed="true">Twitch</button>
+          <button type="button" class="seg-btn" data-plat="kick" aria-pressed="false">Kick</button>
+          <button type="button" class="seg-btn" data-plat="spark" aria-pressed="false">Spark</button>
+          <button type="button" class="seg-btn" data-plat="youtube" aria-pressed="false">YouTube</button>
+        </div>
+      </div>
+      <div class="submit-row-2">
+        <div class="submit-field">
+          <label class="submit-label" for="subChannel">Channel URL</label>
+          <input class="submit-input" id="subChannel" name="channel_url" type="url" placeholder="https://twitch.tv/username" required maxlength="300">
+        </div>
+        <div class="submit-field">
+          <label class="submit-label" for="subX">X handle</label>
+          <input class="submit-input" id="subX" name="x_handle" type="text" placeholder="@handle" maxlength="60">
+        </div>
+      </div>
+      <div class="submit-field">
+        <div class="submit-label-row">
+          <span class="submit-label">Public wallet addresses</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="subAddWallet">+ Add wallet</button>
+        </div>
+        <div class="submit-wallets" id="subWallets"></div>
+      </div>
+      <div class="submit-field">
+        <label class="submit-label" for="subEvidence">Verification link</label>
+        <input class="submit-input" id="subEvidence" name="evidence_url" type="url" placeholder="https://x.com/... (tweet, bio, or stream confirming wallet)" maxlength="300">
+      </div>
+      <div class="submit-status" id="subStatus" hidden role="status" aria-live="polite"></div>
+      <div class="submit-actions">
+        <button type="button" class="btn btn-ghost" id="subCancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="subSubmitBtn">Submit for review</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="sheet" id="profileSheet" hidden>
   <div class="modal-backdrop" data-close></div>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
@@ -153,9 +203,9 @@
  }
 })();
 </script>
-<script src="assets/config.js?v=16"></script>
-<script src="assets/app.js?v=33"></script>
-<script src="assets/profile.js?v=33"></script>
+<script src="assets/config.js?v=17"></script>
+<script src="assets/app.js?v=34"></script>
+<script src="assets/profile.js?v=35"></script>
 
 </body>
 </html>
