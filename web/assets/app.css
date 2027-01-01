@@ -7330,3 +7330,138 @@ html body #feedList .feed-loading-text {
     animation-duration: 2s;
   }
 }
+
+/* Desktop ticker: recent trades across all streamers */
+.trade-ticker {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  height: 32px;
+  overflow: hidden;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-family: "Geist", var(--font);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: #8b95a3;
+  white-space: nowrap;
+  contain: layout paint;
+}
+.trade-ticker-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  align-items: center;
+  will-change: transform;
+}
+.trade-ticker-group,
+.trade-ticker-item {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 100%;
+}
+.trade-ticker-item {
+  gap: 5px;
+  padding-left: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.trade-ticker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.trade-ticker .trade-ticker-streamer {
+  color: #e9edf2;
+  font-weight: 500;
+}
+.trade-ticker .trade-ticker-token {
+  color: #c3cad4;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trade-ticker button:hover .trade-ticker-name,
+.trade-ticker .trade-ticker-token:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.trade-ticker-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trade-ticker button:focus-visible {
+  outline: 1px solid #8b95a3;
+  outline-offset: 2px;
+}
+.trade-ticker-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #252b34;
+  color: #c3cad4;
+  font-size: 9px;
+}
+.trade-ticker-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.trade-ticker .cdot {
+  width: 12px;
+  height: 12px;
+  min-width: 12px;
+}
+.trade-ticker-side.is-buy {
+  color: #25bd79;
+}
+.trade-ticker-side.is-sell {
+  color: #e5484d;
+}
+.trade-ticker-dot {
+  color: #5f6875;
+}
+.trade-ticker-sep {
+  margin-left: 11px;
+  color: #4b535f;
+}
+@media (max-width: 768px) {
+  .trade-ticker {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trade-ticker {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .trade-ticker::-webkit-scrollbar {
+    display: none;
+  }
+  .trade-ticker-track {
+    transform: none !important;
+    will-change: auto;
+  }
+  .trade-ticker-group[aria-hidden="true"] {
+    display: none;
+  }
+}

@@ -109,6 +109,60 @@ function feedUrl(id, chain) {
   return C.api + "?action=trades&feed=1&id=" + encodeURIComponent(id) + "&chain=" + chain;
 }
 const FEED_CACHE_MS = 120000;
+const d1Stored = new Map();
+
+function latestFeedTime(j, chain) {
+  if (!j || !Array.isArray(j.trades)) return 0;
+  const selected = j.trades.filter((t) => !chain || t.chain === chain);
+  const list = selected.length ? selected : j.trades;
+  return list.reduce((latest, t) => Math.max(latest, Number(t.time) || 0), 0);
+}
+function newerFeed(incoming, candidates, chain) {
+  if (!incoming || incoming.error || !Array.isArray(incoming.trades)) {
+    const fallback = candidates.filter((c) => c && Array.isArray(c.trades) && c.trades.length && !c.error);
+    if (!fallback.length) return incoming;
+  }
+  let best = incoming;
+  for (const c of candidates) {
+    if (!c || c.error || !Array.isArray(c.trades) || !c.trades.length) continue;
+    if (!best || best.error || !Array.isArray(best.trades) || latestFeedTime(c, chain) > latestFeedTime(best, chain)) {
+      best = c;
+    }
+  }
+  return best;
+}
+async function phpFallback(url) {
+  const q = new URLSearchParams(url.split("?")[1] || "");
+  let data;
+  try {
+    data = await ldGet(url + "&fresh=1");
+  } catch (e) {
+    const cached = cachedFeed(url);
+    const stored = d1Stored.get(url);
+    const best = newerFeed(null, [cached, stored], q.get("chain"));
+    if (best) return best;
+    throw e;
+  }
+  // Recheck D1 after the slower live lookup in case the collector finished meanwhile.
+  let current = null;
+  if (C.d1Api) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 1200);
+      const r = await fetch(
+        C.d1Api +
+          "/streamer/" +
+          encodeURIComponent(q.get("id") || "") +
+          "/feed?chain=" +
+          encodeURIComponent(q.get("chain") || "solana") +
+          "&compare=1",
+        { cache: "no-store", signal: ctrl.signal }
+      ).finally(() => clearTimeout(timer));
+      if (r.ok) current = await r.json();
+    } catch {}
+  }
+  return newerFeed(data, [cachedFeed(url), d1Stored.get(url), current], q.get("chain"));
+}
 function usableCache(j) {
   return !!(j && j.feedVersion === 2 && Array.isArray(j.trades) && !j.error);
 }
@@ -133,11 +187,13 @@ async function getD1Feed(url) {
         "/streamer/" +
         encodeURIComponent(q.get("id") || "") +
         "/feed?chain=" +
-        encodeURIComponent(q.get("chain") || "solana"),
+        encodeURIComponent(q.get("chain") || "solana") +
+        "&compare=1",
       { cache: "no-store", signal: ctrl.signal }
     );
     if (!r.ok) return null;
     const j = await r.json();
+    if (j && j.fresh === false && Array.isArray(j.trades) && !j.error) d1Stored.set(url, j);
     return j && j.fresh === true && Array.isArray(j.trades) && !j.error ? j : null;
   } catch {
     return null;
@@ -153,7 +209,7 @@ function fetchFeed(url, preload = false) {
       // D1 started a background refresh. A preload can wait for that refresh;
       // the selected streamer gets current data without displaying an older feed.
       if (preload && C.d1Api) return null;
-      j = await ldGet(url + "&fresh=1");
+      j = await phpFallback(url);
     }
     if (j && !j.error) {
       j = { ...j, feedVersion: 2 };
@@ -173,7 +229,7 @@ async function fetchSelectedFeed(url) {
   // The preload found no current D1 data; load current trades through the fallback.
   const current = await feedRequests.get(url);
   if (current) return current;
-  let fallback = ldGet(url + "&fresh=1").then((data) => {
+  let fallback = phpFallback(url).then((data) => {
     if (data && !data.error) {
       data = { ...data, feedVersion: 2 };
       feedMemory.set(url, { at: Date.now(), data });
@@ -323,9 +379,19 @@ export async function loadTrades(silent) {
   }
   feedPending = room;
   try {
-    const j = await fetchSelectedFeed(url);
+    let j = await fetchSelectedFeed(url);
     if (my !== feedReq) return;
     feedPending = null;
+    if (state.trades.length && !$("feedList").querySelector(".feed-loading-wrap") && state.feedRenderedRoom === room) {
+      const shown = {
+        trades: state.trades,
+        lastBuy: state.trades.find((t) => t.side === "buy") || null,
+        chain: state.feedChain,
+        error: null,
+        fallback: state.trades.some((t) => t.chain !== state.feedChain),
+      };
+      j = newerFeed(j, [shown], state.feedChain);
+    }
     if (j.error && state.trades.length && (silent || cachedFeed(url))) throw new Error(j.error);
     applyFeed(j);
     ldSet("feed", "", "");
@@ -348,6 +414,7 @@ export async function loadTrades(silent) {
   }
 }
 export function renderFeed(j) {
+  state.feedRenderedRoom = state.selected + ":" + state.feedChain;
   const s = state.streamers.find((x) => x.id === state.selected);
   if (!s.wallets.solana.length && !s.wallets.evm.length) {
     $("feedList").innerHTML = '<div class="feed-empty">No public wallet linked for this streamer.</div>';

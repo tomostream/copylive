@@ -33,6 +33,7 @@ import {
 import { SW, swInit, swOpen, swPreload, openSolSwap, openEvmSwap, tradeAction } from "./swap/index.js";
 import { openSubmitModal, initSubmitModal } from "./submit.js";
 import { initProfile } from "./profile.js";
+import { initTicker } from "./ticker.js";
 import { initMobile } from "./mobile.js";
 
 // Expose public bridge for profile module and diagnostics
@@ -278,3 +279,5 @@ setTimeout(() => loadOverview(), 0);
 setInterval(() => {
   if (state.overview) loadOverview();
 }, 180000);
+
+initTicker();

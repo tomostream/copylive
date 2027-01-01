@@ -43,7 +43,7 @@
     <link rel="apple-touch-icon" href="assets/icon-180.png" />
     <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://copylive-collector.gooddevweb3.workers.dev" crossorigin />
-    <link rel="stylesheet" href="assets/app.css?v=44" />
+    <link rel="stylesheet" href="assets/app.css?v=45" />
     <link rel="stylesheet" href="assets/mobile.css?v=4" />
   </head>
   <body>
@@ -122,6 +122,12 @@
         ></a>
       </div>
     </header>
+    <div class="trade-ticker" id="tradeTicker" aria-label="Recent streamer trades" role="region" hidden>
+      <div class="trade-ticker-track">
+        <div class="trade-ticker-group"></div>
+        <div class="trade-ticker-group" aria-hidden="true"></div>
+      </div>
+    </div>
 
     <nav class="m-stories mobile-only" id="mobileStories" aria-label="Live streamers"></nav>
     <main class="layout" id="mainLayout">
@@ -466,29 +472,30 @@
     <script type="importmap">
       {
         "imports": {
-          "./assets/js/api.js": "./assets/js/api.js?v=44",
-          "./assets/js/config.js": "./assets/js/config.js?v=44",
-          "./assets/js/feed.js": "./assets/js/feed.js?v=44",
-          "./assets/js/format.js": "./assets/js/format.js?v=44",
-          "./assets/js/main.js": "./assets/js/main.js?v=44",
-          "./assets/js/mobile.js": "./assets/js/mobile.js?v=44",
-          "./assets/js/player.js": "./assets/js/player.js?v=44",
-          "./assets/js/pnl.js": "./assets/js/pnl.js?v=44",
-          "./assets/js/profile.js": "./assets/js/profile.js?v=44",
-          "./assets/js/state.js": "./assets/js/state.js?v=44",
-          "./assets/js/streamers.js": "./assets/js/streamers.js?v=44",
-          "./assets/js/submit.js": "./assets/js/submit.js?v=44",
-          "./assets/js/swap/evm.js": "./assets/js/swap/evm.js?v=44-swap2",
-          "./assets/js/swap/index.js": "./assets/js/swap/index.js?v=44-swap2",
-          "./assets/js/swap/solana.js": "./assets/js/swap/solana.js?v=44",
-          "./assets/js/tokenbar.js": "./assets/js/tokenbar.js?v=44",
-          "./assets/js/trending.js": "./assets/js/trending.js?v=44",
-          "./assets/js/utils.js": "./assets/js/utils.js?v=44",
-          "./assets/js/wallet.js": "./assets/js/wallet.js?v=44"
+          "./assets/js/api.js": "./assets/js/api.js?v=45",
+          "./assets/js/config.js": "./assets/js/config.js?v=45",
+          "./assets/js/feed.js": "./assets/js/feed.js?v=45",
+          "./assets/js/format.js": "./assets/js/format.js?v=45",
+          "./assets/js/main.js": "./assets/js/main.js?v=45",
+          "./assets/js/mobile.js": "./assets/js/mobile.js?v=45",
+          "./assets/js/player.js": "./assets/js/player.js?v=45",
+          "./assets/js/pnl.js": "./assets/js/pnl.js?v=45",
+          "./assets/js/profile.js": "./assets/js/profile.js?v=45",
+          "./assets/js/state.js": "./assets/js/state.js?v=45",
+          "./assets/js/streamers.js": "./assets/js/streamers.js?v=45",
+          "./assets/js/submit.js": "./assets/js/submit.js?v=45",
+          "./assets/js/swap/evm.js": "./assets/js/swap/evm.js?v=45-swap2",
+          "./assets/js/swap/index.js": "./assets/js/swap/index.js?v=45-swap2",
+          "./assets/js/swap/solana.js": "./assets/js/swap/solana.js?v=45",
+          "./assets/js/tokenbar.js": "./assets/js/tokenbar.js?v=45",
+          "./assets/js/ticker.js": "./assets/js/ticker.js?v=45",
+          "./assets/js/trending.js": "./assets/js/trending.js?v=45",
+          "./assets/js/utils.js": "./assets/js/utils.js?v=45",
+          "./assets/js/wallet.js": "./assets/js/wallet.js?v=45"
         }
       }
     </script>
-    <script type="module" src="assets/js/main.js?v=44"></script>
+    <script type="module" src="assets/js/main.js?v=45"></script>
     <nav class="m-bottom-nav mobile-only" id="mobileBottomNav" aria-label="Primary navigation">
       <button type="button" class="m-nav-btn is-active" data-m-nav="live" aria-current="page">
         <svg

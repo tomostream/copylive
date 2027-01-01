@@ -3,6 +3,7 @@
  */
 import { corsHeaders, jsonRes } from "./constants.js";
 import { handleStreamerFeed } from "./routes/feed.js";
+import { handleTicker } from "./routes/ticker.js";
 import { collectLiveStatus } from "./collectors/live.js";
 import {
   collectAllWallets,
@@ -36,6 +37,10 @@ export default {
             (SELECT COUNT(*) FROM submissions) AS submissions`
         ).first();
         return jsonRes({ ok: true, service: "copylive-collector", db: "copylive", counts }, req, 200, 10);
+      }
+
+      if (path === "/api/ticker" && req.method === "GET") {
+        return handleTicker(env, req);
       }
 
       if (path === "/api/pnl" && req.method === "GET") {

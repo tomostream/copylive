@@ -60,7 +60,9 @@ export async function handleStreamerFeed(streamerId, url, env, req, ctx) {
       return handleStreamerFeed(streamerId, u, env, req, ctx);
     }
     ctx.waitUntil(refresh().catch((e) => console.error("Feed refresh failed", e?.message || String(e))));
-    return jsonRes({ fresh: false, trades: [], chain, error: null }, req);
+    if (url.searchParams.get("compare") !== "1") {
+      return jsonRes({ fresh: false, trades: [], chain, error: null }, req);
+    }
   }
   if (staleAny) {
     ctx.waitUntil(refresh().catch((e) => console.error("Feed refresh failed", e?.message || String(e))));
@@ -126,7 +128,7 @@ export async function handleStreamerFeed(streamerId, url, env, req, ctx) {
   const lastBuy = selected.find((t) => t.side === "buy") || all.find((t) => t.side === "buy") || null;
   return jsonRes(
     {
-      fresh: true,
+      fresh,
       source: "d1",
       updatedAt: relevant.length ? Math.min(...relevant.map((w) => Number(w.last_polled_at || 0))) : now,
       trades: out,
