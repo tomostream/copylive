@@ -46,7 +46,35 @@ const TI_BRAND_SVG = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#e9edf2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" /></svg>',
   x: '<svg xmlns="http://www.w3.org/2000/svg" fill="#e9edf2" role="img" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z" /></svg>',
 };
+function tiInstallStyles() {
+  if (document.getElementById("tiShimmerStyle")) return;
+  const style = document.createElement("style");
+  style.id = "tiShimmerStyle";
+  style.textContent = `
+    #tokenBar .ti-shimmer {
+      display: inline-block;
+      vertical-align: middle;
+      border-radius: 4px;
+      background: linear-gradient(100deg, rgba(148, 163, 184, .10) 20%, rgba(148, 163, 184, .23) 45%, rgba(148, 163, 184, .10) 70%);
+      background-size: 220% 100%;
+      animation: tiShimmer 1.5s ease-in-out infinite;
+    }
+    #tokenBar .ti-shimmer-icon { width: 100%; height: 100%; border-radius: 50%; }
+    #tokenBar .ti-name-loading { width: 100px; height: 14px; }
+    @keyframes tiShimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+    @media (prefers-reduced-motion: reduce) { #tokenBar .ti-shimmer { animation: none; } }
+  `;
+  document.head.appendChild(style);
+}
+
+function tiNumber(v) {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function tiPaint() {
+  tiInstallStyles();
   const t = state.current;
   if (!t) {
     const bar = $("tokenBar");
@@ -68,43 +96,69 @@ export function tiPaint() {
     loading = !d && !TI.error;
   const info = d || {};
   if (t) {
-    const symbol = tokenUnknown(t) && info.symbol ? "$" + info.symbol : tokenLabel(t);
+    const symbol = tokenUnknown(t) && info.symbol ? "$" + info.symbol : tokenLabel(t) || "—";
     const name = info.name || t.tokenName || "";
     $("tokenName").textContent = name;
     $("tokenName").title = name;
     $("tokenName").hidden = !name || ("$" + name).toLowerCase() === symbol.toLowerCase();
+    if (loading && !name) {
+      $("tokenName").hidden = false;
+      $("tokenName").innerHTML = '<span class="ti-shimmer ti-name-loading"></span>';
+    }
     $("tokenSymbol").style.color = name && ("$" + name).toLowerCase() !== symbol.toLowerCase() ? "" : "var(--text)";
     $("tokenSymbol").textContent = symbol;
     $("tokenChain").innerHTML = '<i class="cdot c-' + esc(t.chain) + '"></i>' + esc(chainLabel(t.chain));
     $("tokenMint").textContent = t.mint === "native" ? "Native" : t.mint;
     $("tokenMint").title = t.mint;
-    const icon = t.icon || info.image;
-    const iconKey = t.chain + ":" + t.mint + ":" + (icon || "");
+    const icons = [...new Set([t.icon, info.image].map(tiSafe).filter(Boolean))];
+    const initials = String(info.symbol || tokenText(t) || "?")
+      .replace(/^\$/, "")
+      .slice(0, 2);
+    const iconLoading = loading && !icons.length;
+    const iconKey = t.chain + ":" + t.mint + ":" + icons.join("|") + ":" + initials + ":" + iconLoading;
     if ($("tokenIcon").dataset.key !== iconKey) {
-      $("tokenIcon").innerHTML = icon
-        ? '<img src="' + esc(icon) + '" alt="" referrerpolicy="no-referrer">'
-        : esc(tokenText(t).slice(0, 2));
-      $("tokenIcon").dataset.key = iconKey;
+      const el = $("tokenIcon");
+      el.dataset.key = iconKey;
+      let index = 0;
+      const showIcon = () => {
+        if (el.dataset.key !== iconKey) return;
+        if (index >= icons.length) {
+          el.innerHTML = iconLoading ? '<span class="skel ti-shimmer ti-shimmer-icon"></span>' : esc(initials);
+          return;
+        }
+        const img = document.createElement("img");
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => {
+          index++;
+          showIcon();
+        };
+        img.src = icons[index];
+        el.replaceChildren(img);
+      };
+      showIcon();
     }
   } else {
     $("tokenName").hidden = false;
     delete $("tokenIcon").dataset.key;
   }
   const stats = [
-    ["Price", priceText(info.price)],
-    ["24h", pctText(info.change24h), pnlClass(info.change24h)],
-    [info.isFdv ? "FDV" : "Mkt cap", info.marketCap == null ? "—" : usd(info.marketCap)],
-    ["Liquidity", info.liquidity == null ? "—" : usd(info.liquidity)],
-    ["24h volume", info.volume24h == null ? "—" : usd(info.volume24h)],
+    ["Price", priceText(tiNumber(info.price)) || "—"],
+    ["24h", pctText(tiNumber(info.change24h)), pnlClass(tiNumber(info.change24h))],
+    [info.isFdv ? "FDV" : "Mkt cap", usd(tiNumber(info.marketCap))],
+    ["Liquidity", usd(tiNumber(info.liquidity))],
+    ["24h volume", usd(tiNumber(info.volume24h))],
   ];
-  if (info.holders != null)
-    stats.push([
-      "Holders",
-      Number(info.holders).toLocaleString("en-US", {
-        notation: Number(info.holders) >= 100000 ? "compact" : "standard",
-        maximumFractionDigits: 1,
-      }),
-    ]);
+  const holders = tiNumber(info.holders);
+  stats.push([
+    "Holders",
+    holders == null
+      ? "—"
+      : holders.toLocaleString("en-US", {
+          notation: holders >= 100000 ? "compact" : "standard",
+          maximumFractionDigits: 1,
+        }),
+  ]);
   stats.push([
     "Age",
     tiAge(info.createdAt),
@@ -123,7 +177,7 @@ export function tiPaint() {
         '</span><span class="ti-value ' +
         (cls || "") +
         '">' +
-        (loading ? '<span class="skel ti-skel-value"></span>' : esc(value)) +
+        (loading ? '<span class="skel ti-shimmer ti-skel-value"></span>' : esc(value)) +
         "</span></div>"
     )
     .join("");
@@ -182,16 +236,55 @@ export function tiLoad(t, key) {
   const seq = ++TI.seq;
   TI.at = Date.now();
   const url = C.api + "?action=tokeninfo&chain=" + encodeURIComponent(t.chain) + "&token=" + encodeURIComponent(t.mint);
-  fetch(url, { cache: "no-store" })
-    .then(async (r) => {
+  const request = async (attempt = 0) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const r = await fetch(url, { cache: "no-store", signal: controller.signal });
       const j = await r.json();
-      if (!r.ok || j.error) throw new Error(j.error || "Token information unavailable");
+      if (!r.ok || !j || typeof j !== "object" || Array.isArray(j) || j.error)
+        throw new Error("Token information unavailable");
       return j;
-    })
+    } catch (e) {
+      if (attempt === 0 && seq === TI.seq && TI.key === key) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        if (seq === TI.seq && TI.key === key) return request(1);
+      }
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  request()
     .then((j) => {
-      ldCacheSet(url, j);
+      try {
+        ldCacheSet(url, j);
+      } catch (e) {
+        // Storage may be unavailable; still display the response.
+      }
       if (seq !== TI.seq || TI.key !== key) return;
-      TI.data = j;
+      if (TI.data) {
+        const merged = { ...j };
+        for (const field of [
+          "name",
+          "symbol",
+          "image",
+          "price",
+          "change24h",
+          "marketCap",
+          "liquidity",
+          "volume24h",
+          "holders",
+          "createdAt",
+        ]) {
+          if ((merged[field] == null || merged[field] === "") && TI.data[field] != null) {
+            merged[field] = TI.data[field];
+            if (field === "marketCap") merged.isFdv = TI.data.isFdv;
+          }
+        }
+        merged.links = { ...(TI.data.links || {}), ...(j.links || {}) };
+        TI.data = merged;
+      } else TI.data = j;
       TI.error = false;
       tiPaint();
     })
@@ -201,6 +294,7 @@ export function tiLoad(t, key) {
       tiPaint();
     });
 }
+
 export function renderTokenBar() {
   const t = state.current;
   const bar = $("tokenBar");
@@ -232,7 +326,11 @@ export function renderTokenBar() {
     TI.error = false;
     const url =
       C.api + "?action=tokeninfo&chain=" + encodeURIComponent(t.chain) + "&token=" + encodeURIComponent(t.mint);
-    TI.data = t.mint === "native" ? { links: {} } : ldCacheGet(url);
+    let cached = null;
+    try {
+      cached = ldCacheGet(url, 60000);
+    } catch (e) {}
+    TI.data = t.mint === "native" ? { links: {} } : cached;
     tiPaint();
     if (t.mint !== "native") tiLoad(t, key);
   } else {
