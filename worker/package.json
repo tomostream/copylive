@@ -1,0 +1,17 @@
+{
+  "name": "copylive-collector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker cron collector and D1 API for CopyLive",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 execute copylive --remote --file=./schema.sql",
+    "db:seed": "node ./scripts/seed.mjs > /tmp/copylive-seed.sql && wrangler d1 execute copylive --remote --file=/tmp/copylive-seed.sql",
+    "db:seed:sql": "node ./scripts/seed.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
