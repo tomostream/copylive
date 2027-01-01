@@ -199,6 +199,7 @@ export function initTicker() {
       return;
     }
     // Open the token in the swap panel without executing a trade.
+    if (!state.selected) selectStreamer(t.streamerId);
     state.current = { ...t };
     state.tokenPicked = true;
     renderTokenBar();

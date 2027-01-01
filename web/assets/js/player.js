@@ -3,6 +3,7 @@
  * mobile panel switcher, and desktop theater mode.
  */
 import { C } from "./config.js";
+import { leaveWelcome } from "./welcome.js";
 import { state, store } from "./state.js";
 import { $, esc, toast, initials, avatarHtml, chainBadges, displayChains, platformName } from "./utils.js";
 import { fmtNum, fmtViewers, ago, usd, fmtUsd, pnlClass, winText, tokenLabel, tokenText, fmtDur } from "./format.js";
@@ -1358,6 +1359,7 @@ export function selectStreamer(id, initial) {
   if (!s) return;
   const changed = state.selected !== id;
   state.selected = id;
+  leaveWelcome();
   if (changed || initial) {
     SW.feedReadyFor = null;
     SW.feedSeenFor = null;

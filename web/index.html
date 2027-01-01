@@ -43,10 +43,19 @@
     <link rel="apple-touch-icon" href="assets/icon-180.png" />
     <link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://copylive-collector.gooddevweb3.workers.dev" crossorigin />
-    <link rel="stylesheet" href="assets/app.css?v=45" />
+    <link rel="stylesheet" href="assets/app.css?v=46" />
     <link rel="stylesheet" href="assets/mobile.css?v=4" />
   </head>
   <body>
+    <script>
+      try {
+        var clWant = new URLSearchParams(location.search).get("s");
+        var clLast = JSON.parse(localStorage.getItem("copylive.lastStreamer") || "null");
+        if (!clWant && !clLast) document.body.classList.add("welcome-mode");
+      } catch (e) {
+        if (!new URLSearchParams(location.search).get("s")) document.body.classList.add("welcome-mode");
+      }
+    </script>
     <header class="topbar">
       <a class="brand" href="./" aria-label="CopyLive home">
         <img class="brand-mark" src="assets/logo-mark.png" alt="" width="28" height="28" />
@@ -230,12 +239,101 @@
           <div class="ti-stats" id="tokenStats"></div>
           <div class="ti-links" id="tokenLinks" aria-label="Token links"></div>
         </div>
+        <section class="welcome-stage" id="welcomeStage" aria-labelledby="welcomeTitle">
+          <div class="welcome-inner">
+            <div class="welcome-kicker"><i></i>CopyLive</div>
+            <h2 class="welcome-title" id="welcomeTitle">Watch traders live. See every trade.</h2>
+            <p class="welcome-lead">Follow live streams and wallet activity together, without switching screens.</p>
+            <div class="welcome-cards">
+              <article class="welcome-card">
+                <span class="welcome-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4.5" width="18" height="13" rx="2" />
+                    <path d="m10 8.5 5 2.5-5 2.5z" />
+                    <path d="M8 21h8M12 17.5V21" /></svg
+                ></span>
+                <div class="welcome-card-copy">
+                  <h3>Watch live traders</h3>
+                  <p>Live memecoin traders on Spark and Twitch, all in one place.</p>
+                </div>
+              </article>
+              <article class="welcome-card">
+                <span class="welcome-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" />
+                    <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+                    <path d="m8 5.25 8 4.5" /></svg
+                ></span>
+                <div class="welcome-card-copy">
+                  <h3>See every trade onchain</h3>
+                  <p>Their public wallets on Solana, Base and BNB, updated in real time.</p>
+                </div>
+              </article>
+              <article class="welcome-card">
+                <span class="welcome-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 8h15m-4-4 4 4-4 4" />
+                    <path d="M20 16H5m4-4-4 4 4 4" /></svg
+                ></span>
+                <div class="welcome-card-copy">
+                  <h3>Copy in one click</h3>
+                  <p>Buy or sell the same token right from the stream.</p>
+                </div>
+              </article>
+            </div>
+            <div class="welcome-actions">
+              <button type="button" class="btn btn-primary welcome-cta" data-watch-top>Watch top live</button>
+              <span class="welcome-hint welcome-hint-desktop">or pick a streamer from the list</span>
+              <span class="welcome-hint welcome-hint-mobile">or pick a streamer below</span>
+            </div>
+          </div>
+        </section>
       </section>
 
       <aside class="feed panel" aria-label="Wallet trades">
         <div class="panel-head feed-head">
           <h2 class="panel-title">Wallet trades</h2>
           <span class="feed-status" id="feedStatus"></span>
+        </div>
+        <div class="welcome-feed">
+          <span class="welcome-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="6" width="18" height="14" rx="2" />
+              <path d="M3 10h18M16 15h2M5 6l11-3 2 3" /></svg
+          ></span>
+          <p>Pick a streamer to see their wallet trades</p>
         </div>
         <div class="feed-wallets" id="feedWallets"></div>
         <div class="feed-chains" id="feedChains" role="tablist" aria-label="Trade feed chain"></div>
@@ -472,30 +570,31 @@
     <script type="importmap">
       {
         "imports": {
-          "./assets/js/api.js": "./assets/js/api.js?v=45",
-          "./assets/js/config.js": "./assets/js/config.js?v=45",
-          "./assets/js/feed.js": "./assets/js/feed.js?v=45",
-          "./assets/js/format.js": "./assets/js/format.js?v=45",
-          "./assets/js/main.js": "./assets/js/main.js?v=45",
-          "./assets/js/mobile.js": "./assets/js/mobile.js?v=45",
-          "./assets/js/player.js": "./assets/js/player.js?v=45",
-          "./assets/js/pnl.js": "./assets/js/pnl.js?v=45",
-          "./assets/js/profile.js": "./assets/js/profile.js?v=45",
-          "./assets/js/state.js": "./assets/js/state.js?v=45",
-          "./assets/js/streamers.js": "./assets/js/streamers.js?v=45",
-          "./assets/js/submit.js": "./assets/js/submit.js?v=45",
-          "./assets/js/swap/evm.js": "./assets/js/swap/evm.js?v=45-swap2",
-          "./assets/js/swap/index.js": "./assets/js/swap/index.js?v=45-swap2",
-          "./assets/js/swap/solana.js": "./assets/js/swap/solana.js?v=45",
-          "./assets/js/tokenbar.js": "./assets/js/tokenbar.js?v=45",
-          "./assets/js/ticker.js": "./assets/js/ticker.js?v=45",
-          "./assets/js/trending.js": "./assets/js/trending.js?v=45",
-          "./assets/js/utils.js": "./assets/js/utils.js?v=45",
-          "./assets/js/wallet.js": "./assets/js/wallet.js?v=45"
+          "./assets/js/api.js": "./assets/js/api.js?v=46",
+          "./assets/js/config.js": "./assets/js/config.js?v=46",
+          "./assets/js/feed.js": "./assets/js/feed.js?v=46",
+          "./assets/js/format.js": "./assets/js/format.js?v=46",
+          "./assets/js/main.js": "./assets/js/main.js?v=46",
+          "./assets/js/mobile.js": "./assets/js/mobile.js?v=46",
+          "./assets/js/player.js": "./assets/js/player.js?v=46",
+          "./assets/js/pnl.js": "./assets/js/pnl.js?v=46",
+          "./assets/js/profile.js": "./assets/js/profile.js?v=46",
+          "./assets/js/state.js": "./assets/js/state.js?v=46",
+          "./assets/js/streamers.js": "./assets/js/streamers.js?v=46",
+          "./assets/js/submit.js": "./assets/js/submit.js?v=46",
+          "./assets/js/swap/evm.js": "./assets/js/swap/evm.js?v=46-swap2",
+          "./assets/js/swap/index.js": "./assets/js/swap/index.js?v=46-swap2",
+          "./assets/js/swap/solana.js": "./assets/js/swap/solana.js?v=46",
+          "./assets/js/tokenbar.js": "./assets/js/tokenbar.js?v=46",
+          "./assets/js/ticker.js": "./assets/js/ticker.js?v=46",
+          "./assets/js/welcome.js": "./assets/js/welcome.js?v=46",
+          "./assets/js/trending.js": "./assets/js/trending.js?v=46",
+          "./assets/js/utils.js": "./assets/js/utils.js?v=46",
+          "./assets/js/wallet.js": "./assets/js/wallet.js?v=46"
         }
       }
     </script>
-    <script type="module" src="assets/js/main.js?v=45"></script>
+    <script type="module" src="assets/js/main.js?v=46"></script>
     <nav class="m-bottom-nav mobile-only" id="mobileBottomNav" aria-label="Primary navigation">
       <button type="button" class="m-nav-btn is-active" data-m-nav="live" aria-current="page">
         <svg

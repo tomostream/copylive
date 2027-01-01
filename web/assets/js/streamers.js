@@ -54,12 +54,13 @@ export function applyStreamers(j) {
   state.loaded = true;
   state.streamersFailed = false;
   if (!state.selected) {
-    const want = new URLSearchParams(location.search).get("s");
+    const linked = new URLSearchParams(location.search).get("s");
+    const want = linked || store.get("copylive.lastStreamer", null);
+    const remembered = state.streamers.find((s) => s.id === want);
     const pick =
-      state.streamers.find((s) => s.id === want) ||
-      sorted(state.streamers).find((s) => s.live) ||
-      sorted(state.streamers)[0];
+      remembered || (linked ? sorted(state.streamers).find((s) => s.live) || sorted(state.streamers)[0] : null);
     if (pick) selectStreamer(pick.id, true);
+    else document.body.classList.add("welcome-mode");
   } else {
     const cur = state.streamers.find((s) => s.id === state.selected);
     if (cur) {

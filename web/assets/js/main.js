@@ -11,7 +11,6 @@ import {
   isFollowed,
   toggleFollow,
   starHtml,
-  sorted,
   renderPlaylist,
   renderSidebar,
   loadStreamers,
@@ -34,6 +33,7 @@ import { SW, swInit, swOpen, swPreload, openSolSwap, openEvmSwap, tradeAction } 
 import { openSubmitModal, initSubmitModal } from "./submit.js";
 import { initProfile } from "./profile.js";
 import { initTicker } from "./ticker.js";
+import { initWelcome, initialWelcomeSelection } from "./welcome.js";
 import { initMobile } from "./mobile.js";
 
 // Expose public bridge for profile module and diagnostics
@@ -106,11 +106,13 @@ $("playlist").addEventListener("click", (e) => {
   const ti = e.target.closest("[data-trend]");
   if (tb || ti) {
     const t = ($("playlist")._trend || [])[+(tb || ti).dataset[tb ? "trendBuy" : "trend"]];
-    if (t)
+    if (t) {
+      if (!state.selected) document.body.classList.add("welcome-trade");
       tradeAction(
         { chain: t.chain, mint: t.mint, symbol: t.symbol, icon: t.icon, side: "buy", time: t.lastBuy },
         "buy"
       );
+    }
     return;
   }
   const b = e.target.closest(".s-item");
@@ -253,15 +255,8 @@ showPanel("stage");
 
 // Bootstrap data
 const initialStreamer = new URLSearchParams(location.search).get("s");
-const cachedStreamers = ldCacheGet(C.api + "?action=streamers");
-let initialPick = initialStreamer;
-if (cachedStreamers && Array.isArray(cachedStreamers.streamers)) {
-  const ordered = sorted(cachedStreamers.streamers);
-  const found =
-    cachedStreamers.streamers.find((x) => x.id === initialStreamer) || ordered.find((x) => x.live) || ordered[0];
-  initialPick = found ? found.id : initialStreamer;
-}
-swPreload(initialPick || store.get("copylive.lastStreamer", null), !!initialStreamer);
+const initialPick = initialWelcomeSelection();
+if (initialPick) swPreload(initialPick, !!initialStreamer);
 loadStreamers();
 setInterval(loadStreamers, C.refresh.liveMs);
 setInterval(() => loadTrades(true), C.refresh.tradesMs);
@@ -281,3 +276,4 @@ setInterval(() => {
 }, 180000);
 
 initTicker();
+initWelcome(selectStreamer);
