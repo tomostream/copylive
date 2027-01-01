@@ -6,6 +6,8 @@ import { getPrices } from "./prices.js";
 import { fetchSolanaWallet } from "./collectors/solana.js";
 import { resolveTokenMeta } from "./collectors/meta.js";
 import { fetchEvmWallet } from "./collectors/evm.js";
+import { cacheGet, cachePut, tryWrite, writesBlocked } from "./state.js";
+import streamerSeed from "../../data/streamers.json";
 
 export async function recomputePnlDaily(env, streamerId) {
   const { results: trades } = await env.DB.prepare(
@@ -152,20 +154,24 @@ export async function collectWalletIds(env, ids) {
 }
 
 /** Collect every active wallet, live streamers first, within a time budget. */
-export async function collectAllWallets(env, { budgetMs = 100000, backfillOnly = false } = {}) {
+export async function collectAllWallets(env, { budgetMs = 100000, backfillOnly = false, liveIds = null } = {}) {
+  const opts = { liveIds };
   const start = Date.now();
+  // Only streamers who are live now, or whose stream ended within the last 15 hours.
+  // Everyone else is refreshed on demand when a visitor opens their feed.
+  const since = Math.floor(Date.now() / 1000) - 15 * 3600;
+  const liveList = Array.isArray(liveIds) ? liveIds : [];
   const rows = await env.DB.prepare(
     "SELECT w.*, s.is_live, s.live_started_at FROM wallets w JOIN streamers s ON s.id = w.streamer_id " +
-      "WHERE s.active = 1 ORDER BY " +
-      "(CASE WHEN w.backfilled_to = 0 OR (w.chain = 'solana' AND (w.last_cursor IS NULL OR w.last_cursor NOT LIKE 'sol2|%')) THEN 0 ELSE 1 END), " +
-      "s.is_live DESC, w.last_polled_at ASC"
-  ).all();
+      "WHERE s.active = 1 AND (s.is_live = 1 OR s.last_live_at >= ? OR s.id IN (SELECT streamer_id FROM stream_sessions WHERE ended_at >= ?)" +
+      (liveList.length ? " OR s.id IN (" + liveIds.map(() => "?").join(",") + ")" : "") +
+      ") ORDER BY s.is_live DESC, w.last_polled_at ASC"
+  )
+    .bind(since, since, ...liveList)
+    .all();
   let wallets = rows.results || [];
-  if (backfillOnly) {
-    wallets = wallets.filter(
-      (w) => !w.backfilled_to || (w.chain === "solana" && !String(w.last_cursor || "").startsWith("sol2|"))
-    );
-  }
+  // No repeated backfills: stored history is kept, new wallets get one bounded recent window.
+  if (backfillOnly) wallets = [];
   // Keep Solana separate so its concurrency can stay within the Helius rate limit.
   const solChunks = [];
   const evmChunks = [];
@@ -245,6 +251,12 @@ async function collectWallets(env, wallets, px, _now) {
         const w = queue[index++];
         try {
           w.trade_count = counts.get(w.streamer_id + "|" + w.chain + "|" + String(w.address).toLowerCase()) || 0;
+          const saved = await cacheGet("cur/" + w.id);
+          if (saved) {
+            if (saved.cursor) w.scan_cursor = saved.cursor;
+            if (saved.at) w.last_polled_at = Math.max(Number(w.last_polled_at || 0), Number(saved.at));
+            if (w.chain !== "solana" && saved.cursor) w.last_cursor = saved.cursor;
+          }
           const res =
             w.chain === "solana" ? await fetchSolanaWallet(w, env, px) : await fetchEvmWallet(w, env, px, existing);
           results.push({ w, res });
@@ -297,16 +309,19 @@ async function collectWallets(env, wallets, px, _now) {
   }
 
   const tradeStmts = [];
+  const newByWallet = new Map();
   for (const t of pending) {
     const old = existing.get(t.chain + "|" + t.tx_sig);
-    if (old && !t.token_symbol) continue;
-    if (!old) touchedStreamers.add(t.streamer_id);
+    // Existing rows are never rewritten; only brand-new trades are inserted.
+    if (old) continue;
+    touchedStreamers.add(t.streamer_id);
+    const wk = t.chain + "|" + String(t.wallet).toLowerCase();
+    newByWallet.set(wk, (newByWallet.get(wk) || 0) + 1);
     tradeStmts.push(
       env.DB.prepare(
         "INSERT INTO trades (chain, tx_sig, streamer_id, wallet, side, token_address, token_symbol, token_amount, quote_symbol, quote_amount, usd_value, ts, during_live) " +
           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-          "ON CONFLICT(chain, tx_sig) DO UPDATE SET token_symbol = COALESCE(excluded.token_symbol, trades.token_symbol), " +
-          "usd_value = CASE WHEN trades.usd_value = 0 THEN excluded.usd_value ELSE trades.usd_value END"
+          "ON CONFLICT(chain, tx_sig) DO NOTHING"
       ).bind(
         t.chain,
         t.tx_sig,
@@ -324,29 +339,153 @@ async function collectWallets(env, wallets, px, _now) {
       )
     );
   }
-  for (let i = 0; i < tradeStmts.length; i += 50) {
-    await env.DB.batch(tradeStmts.slice(i, i + 50));
+  let stored = true;
+  for (let i = 0; i < tradeStmts.length && stored; i += 50) {
+    stored = (await tryWrite(() => env.DB.batch(tradeStmts.slice(i, i + 50)))).ok;
   }
 
-  if (walletUpdates.length > 0) {
-    await env.DB.batch(
-      walletUpdates.map((u) =>
-        // Do not let an overlapping older collection overwrite a newer result.
-        env.DB.prepare(
-          "UPDATE wallets SET last_cursor = ?, backfilled_to = ?, last_polled_at = ? " +
-            "WHERE id = ? AND last_polled_at = ? AND coalesce(last_cursor, '') = ?"
-        ).bind(u.cursor, u.backfilled, u.polled, u.id, u.previousPolled, u.previousCursor)
-      )
-    );
+  // Cursors and poll times go to the Cache API. D1 wallet rows change only when new trades were stored.
+  const nowSec = Math.floor(Date.now() / 1000);
+  const byId = new Map(results.map(({ w }) => [w.id, w]));
+  const walletStmts = [];
+  for (const u of walletUpdates) {
+    const w = byId.get(u.id);
+    const failed = !w || u.polled === u.previousPolled;
+    if (!failed) await cachePut("cur/" + u.id, { cursor: u.cursor || null, at: nowSec }, 3 * 86400);
+    if (!stored || !w) continue;
+    const wk = w.chain + "|" + String(w.address).toLowerCase();
+    if (newByWallet.get(wk)) {
+      walletStmts.push(
+        env.DB.prepare("UPDATE wallets SET last_cursor = ?, backfilled_to = ?, last_polled_at = ? WHERE id = ?").bind(
+          u.cursor ?? null,
+          u.backfilled ? 1 : Number(w.backfilled_to || 0),
+          nowSec,
+          u.id
+        )
+      );
+    }
+  }
+  if (walletStmts.length) await tryWrite(() => env.DB.batch(walletStmts));
+
+  // Keep the latest fetched trades per streamer in the Cache API so feeds stay current while D1 writes are blocked.
+  if (!stored || writesBlocked()) {
+    const byStreamer = new Map();
+    for (const t of allTrades) {
+      if (!byStreamer.has(t.streamer_id)) byStreamer.set(t.streamer_id, []);
+      byStreamer.get(t.streamer_id).push(t);
+    }
+    for (const sid of streamerIds) {
+      const prev = await cacheGet("live/" + sid);
+      const merged = new Map();
+      for (const t of [...(byStreamer.get(sid) || []), ...((prev && prev.trades) || [])]) {
+        const k = t.chain + "|" + t.tx_sig;
+        if (!merged.has(k)) merged.set(k, t);
+      }
+      const list = [...merged.values()].sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, 120);
+      await cachePut("live/" + sid, { at: nowSec, trades: list }, 6 * 3600);
+    }
   }
 
-  for (const sid of touchedStreamers) {
-    await recomputePnlDaily(env, sid);
-  }
-
+  // PnL is computed from stored trades on read; the daily rollup is refreshed once a day (dailyMaintenance).
   return {
     walletsPolled: wallets.length,
     tradesProcessed: allTrades.length,
+    newTrades: tradeStmts.length,
+    stored,
+    trades: allTrades,
     streamersUpdated: touchedStreamers.size,
   };
 }
+
+/** Insert streamers/wallets present in data/streamers.json but missing in D1 (e.g. Ansem). Runs only when writes work. */
+export async function syncMissingWallets(env) {
+  const [{ results: have }, { results: haveS }] = await env.DB.batch([
+    env.DB.prepare("SELECT chain, lower(address) AS address FROM wallets"),
+    env.DB.prepare("SELECT id FROM streamers"),
+  ]);
+  const haveW = new Set((have || []).map((w) => w.chain + "|" + w.address));
+  const haveIds = new Set((haveS || []).map((s) => s.id));
+  const stmts = [];
+  const added = [];
+  const now = Math.floor(Date.now() / 1000);
+  for (const s of streamerSeed) {
+    if (!haveIds.has(s.id)) {
+      stmts.push(
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO streamers (id, name, x_handle, platform, avatar_url, chains_json, channels_json, active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
+        ).bind(s.id, s.name, s.handle || null, s.platform, s.avatar || null, JSON.stringify(s.chains || []), JSON.stringify(s.channels || []), now)
+      );
+    }
+    for (const w of s.wallets || []) {
+      const targets = w.chain === "solana" ? ["solana"] : (s.chains || []).filter((c) => c === "base" || c === "bnb");
+      for (const ch of targets.length ? targets : ["base", "bnb"]) {
+        const addr = ch === "solana" ? w.address : String(w.address).toLowerCase();
+        if (haveW.has(ch + "|" + addr.toLowerCase())) continue;
+        stmts.push(
+          env.DB.prepare("INSERT OR IGNORE INTO wallets (streamer_id, chain, address) VALUES (?, ?, ?)").bind(s.id, ch, addr)
+        );
+        added.push(s.id + ":" + ch);
+      }
+    }
+  }
+  if (!stmts.length) return { added: [] };
+  const r = await tryWrite(() => env.DB.batch(stmts));
+  return { added: r.ok ? added : [], ok: r.ok };
+}
+
+/**
+ * Once a day: keep roughly the latest 200 trades per wallet, but never delete trades from the last
+ * 30 days so the 24h/7d/30d PnL windows stay exact. Then refresh the compact pnl_daily rollup.
+ */
+export async function dailyMaintenance(env) {
+  const today = new Date().toISOString().slice(0, 10);
+  const mark = await cacheGet("maint_day");
+  if (mark && mark.day === today) return { skipped: true };
+  const cutoff = Math.floor(Date.now() / 1000) - 30 * 86400;
+  const del = await tryWrite(() =>
+    env.DB.prepare(
+      "DELETE FROM trades WHERE ts < ? AND id IN (" +
+        "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY chain, wallet ORDER BY ts DESC, id DESC) AS rn FROM trades) WHERE rn > 200)"
+    )
+      .bind(cutoff)
+      .run()
+  );
+  if (!del.ok) return { ok: false };
+  const { results } = await env.DB.prepare("SELECT DISTINCT streamer_id FROM trades").all();
+  for (const r of results || []) {
+    if (writesBlocked()) break;
+    try {
+      await recomputePnlDaily(env, r.streamer_id);
+    } catch (e) {
+      break;
+    }
+  }
+  await cachePut("maint_day", { day: today }, 3 * 86400);
+  return { ok: true, deleted: del.result?.meta?.changes ?? null };
+}
+
+/** One heartbeat row per cron run: lets the site see whether D1 writes are working. */
+export async function writeHeartbeat(env, info) {
+  const now = Math.floor(Date.now() / 1000);
+  return (
+    await tryWrite(() =>
+      env.DB.prepare(
+        "INSERT INTO kv_meta (key, value, updated_at) VALUES ('collector_heartbeat', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+      )
+        .bind(JSON.stringify(info || {}), now)
+        .run()
+    )
+  ).ok;
+}
+
+export async function readHeartbeat(env) {
+  try {
+    const row = await env.DB.prepare("SELECT updated_at FROM kv_meta WHERE key = 'collector_heartbeat'").first();
+    return row ? Number(row.updated_at) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+
+

@@ -1,5 +1,6 @@
 import { jsonRes } from "../constants.js";
-import { collectTradesBatch } from "../db.js";
+import { collectTradesBatch, readHeartbeat } from "../db.js";
+import { cacheGet, cachePut } from "../state.js";
 import { knownSymbol, readTokenMeta, resolveTokenMeta, tokenKey } from "../collectors/meta.js";
 
 // The collector runs every two minutes. Allow a little time for a run to finish.
@@ -29,44 +30,58 @@ export async function handleStreamerFeed(streamerId, url, env, req, ctx) {
   const now = Math.floor(Date.now() / 1000);
   const selectedWallets = wallets.filter((w) => w.chain === chain);
   const relevant = selectedWallets.length ? selectedWallets : wallets;
-  const fresh =
-    relevant.length > 0 &&
-    relevant.every(
-      (w) =>
-        now - Number(w.last_polled_at || 0) <= FRESH_SECONDS &&
-        (w.chain !== "solana" || (String(w.last_cursor || "").startsWith("sol2|") && !!w.backfilled_to))
-    );
+  // Freshness comes from the Cache API poll stamps (D1 last_polled_at only moves when new trades land).
+  const stamps = await Promise.all(relevant.map((w) => cacheGet("cur/" + w.id)));
+  const polledAt = relevant.map((w, i) => Math.max(Number(w.last_polled_at || 0), Number(stamps[i]?.at || 0)));
+  const oldestPoll = polledAt.length ? Math.min(...polledAt) : 0;
+  const cronFresh = relevant.length > 0 && now - oldestPoll <= FRESH_SECONDS;
+  const hb = await readHeartbeat(env);
+  const writesDown = !hb || now - hb > 600;
 
-  const refresh = async () => {
-    const key = "refresh:" + streamerId;
-    const lock = await env.DB.prepare("SELECT updated_at FROM kv_meta WHERE key = ?").bind(key).first();
-    if (lock && now - Number(lock.updated_at) < 60) return false;
-    await env.DB.prepare(
-      "INSERT INTO kv_meta (key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET updated_at=excluded.updated_at"
-    )
-      .bind(key, now)
-      .run();
-    await collectTradesBatch(env, { batchSize: 100, onlyStreamer: streamerId });
-    return true;
-  };
-
-  // Cron keeps the collector current; only unusually old data needs an extra background refresh.
-  const staleAny = relevant.some((w) => now - Number(w.last_polled_at || 0) > 300);
-  if (!fresh) {
-    if (url.searchParams.get("live") === "1") {
-      await collectTradesBatch(env, { batchSize: 100, onlyStreamer: streamerId });
-      const u = new URL(url);
-      u.searchParams.delete("live");
-      return handleStreamerFeed(streamerId, u, env, req, ctx);
-    }
-    ctx.waitUntil(refresh().catch((e) => console.error("Feed refresh failed", e?.message || String(e))));
-    if (url.searchParams.get("compare") !== "1") {
-      return jsonRes({ fresh: false, trades: [], chain, error: null }, req);
+  let liveTrades = [];
+  let liveAt = 0;
+  if (!cronFresh && relevant.length) {
+    const cachedLive = await cacheGet("live/" + streamerId);
+    const ttl = writesDown ? 150 : 300;
+    if (cachedLive && now - Number(cachedLive.at || 0) < ttl) {
+      liveTrades = cachedLive.trades || [];
+      liveAt = Number(cachedLive.at || 0);
+    } else {
+      const lock = await cacheGet("lock/" + streamerId);
+      if (!(lock && now - Number(lock.at || 0) < 45)) {
+        await cachePut("lock/" + streamerId, { at: now }, 120);
+        try {
+          const r = await collectTradesBatch(env, { batchSize: 100, onlyStreamer: streamerId });
+          liveTrades = (r && r.trades) || [];
+          liveAt = now;
+          await cachePut("live/" + streamerId, { at: now, trades: liveTrades.slice(0, 120) }, 3600);
+        } catch (e) {
+          console.error("On-demand fetch failed", e?.message || String(e));
+          if (cachedLive) {
+            liveTrades = cachedLive.trades || [];
+            liveAt = Number(cachedLive.at || 0);
+          }
+        }
+      } else if (cachedLive) {
+        liveTrades = cachedLive.trades || [];
+        liveAt = Number(cachedLive.at || 0);
+      }
     }
   }
-  if (staleAny) {
-    ctx.waitUntil(refresh().catch((e) => console.error("Feed refresh failed", e?.message || String(e))));
+  if (liveTrades.length) {
+    const have = new Set(rows.map((t) => t.chain + "|" + t.tx_sig));
+    for (const t of liveTrades) {
+      const k = t.chain + "|" + t.tx_sig;
+      if (!have.has(k)) {
+        have.add(k);
+        rows.push(t);
+      }
+    }
+    rows.sort((a, b) => Number(b.ts) - Number(a.ts));
   }
+  // Serve stored/cached trades whenever we have a recent poll or a recent live fetch.
+  const fresh = cronFresh || (liveAt > 0 && now - liveAt < (writesDown ? 180 : 360)) || relevant.length === 0;
+  const updatedAt = Math.max(oldestPoll, liveAt);
 
   const meta = await readTokenMeta(
     env,
@@ -130,7 +145,8 @@ export async function handleStreamerFeed(streamerId, url, env, req, ctx) {
     {
       fresh,
       source: "d1",
-      updatedAt: relevant.length ? Math.min(...relevant.map((w) => Number(w.last_polled_at || 0))) : now,
+      updatedAt: updatedAt || now,
+      writesDown,
       trades: out,
       lastBuy,
       wallets: selectedWallets.map((w) => w.address),

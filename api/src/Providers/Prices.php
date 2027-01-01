@@ -411,6 +411,26 @@ final class Prices
       $body = Http::request('https://copylive-collector.gooddevweb3.workers.dev/api/overview-data', null, ['Origin: https://copylive.fun'], 15);
       $d1 = $body ? json_decode($body, true) : null;
       if (!is_array($d1) || !isset($d1['trades']) || !is_array($d1['trades']) || !empty($d1['error'])) {
+      // While D1 writes are blocked (daily write limit), the stored trades stop updating.
+      // Merge the live feeds already cached by the site (no extra upstream calls) so PnL stays current.
+      if (is_array($d1) && !empty($d1['writesDown']) && is_array($d1['trades'] ?? null)) {
+        $seenTx = [];
+        foreach ($d1['trades'] as $t) if (is_array($t) && isset($t[9])) $seenTx[(string)$t[1] . '|' . strtolower((string)$t[9])] = true;
+        foreach (Streamers::all() as $ls) {
+          foreach (['solana', 'bnb', 'base'] as $lc) {
+            $cf = Cache::get(Streamers::feedKey($ls['id'], $lc), 6 * 3600);
+            if (!is_array($cf) || empty($cf['body']) || time() - (int)($cf['at'] ?? 0) > 6 * 3600) continue;
+            $fj = json_decode((string)$cf['body'], true);
+            foreach ((is_array($fj) ? ($fj['trades'] ?? []) : []) as $ft) {
+              if (!is_array($ft) || empty($ft['tx'])) continue;
+              $fk = (string)($ft['chain'] ?? '') . '|' . strtolower((string)$ft['tx']);
+              if (isset($seenTx[$fk])) continue;
+              $seenTx[$fk] = true;
+              $d1['trades'][] = [$ls['id'], (string)($ft['chain'] ?? ''), (string)($ft['side'] ?? ''), (string)($ft['mint'] ?? ''), $ft['symbol'] ?? null, (float)($ft['amount'] ?? 0), $ft['quoteSymbol'] ?? null, (float)($ft['quoteAmount'] ?? 0), (int)($ft['time'] ?? 0), (string)$ft['tx']];
+            }
+          }
+        }
+      }
         $stale = Cache::get('overview-d1', 86400);
         return is_array($stale) && ($stale['version'] ?? 0) === 5 ? $stale : null;
       }

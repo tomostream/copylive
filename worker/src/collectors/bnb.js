@@ -323,94 +323,125 @@ export function alchemyKeys(env) {
 const alchemyOff = new Map();
 let rotation = 0;
 
+let latestBlockCache = new Map();
+
+async function alchemyRpc(chain, keys, method, params) {
+  const host = chain === "base" ? "base-mainnet" : "bnb-mainnet";
+  const start = rotation++ % keys.length;
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[(start + i) % keys.length];
+    try {
+      const r = await fetch("https://" + host + ".g.alchemy.com/v2/" + encodeURIComponent(key), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && !j.error) return { ok: true, result: j.result };
+      const msg = String(j?.error?.message || "").toLowerCase();
+      if (r.status === 403 || msg.includes("not enabled")) return { ok: false, disabled: true };
+    } catch {}
+  }
+  return { ok: false };
+}
+
+export async function latestBlock(chain, env) {
+  const c = latestBlockCache.get(chain);
+  if (c && Date.now() - c.at < 60000) return c.n;
+  const keys = alchemyKeys(env);
+  if (!keys.length) return 0;
+  const r = await alchemyRpc(chain, keys, "eth_blockNumber", []);
+  const n = r.ok ? Number(BigInt(r.result || 0)) : 0;
+  if (n) latestBlockCache.set(chain, { n, at: Date.now() });
+  return n;
+}
+
+// ~15h of blocks, used only when a wallet has no stored block cursor yet.
+const LOOKBACK_BLOCKS = { base: 27000, bnb: 120000 };
+
 /**
- * Alchemy asset transfers with key rotation.
- * Returns { transfers }, { disabled: true } when the network is not enabled, or null on other errors.
+ * Incremental Alchemy asset transfers with even key rotation.
+ * fromBlock = last seen block (small overlap), maxCount small, at most 3 pages.
+ * Returns { transfers, head }, { disabled: true } or null on error.
  */
-export async function alchemyTransfers(chain, wallet, env) {
+export async function alchemyTransfers(chain, wallet, env, fromBlock = 0) {
   const off = alchemyOff.get(chain);
   if (off && Date.now() - off < 10 * 60 * 1000) return { disabled: true };
   const keys = alchemyKeys(env);
   if (!keys.length) return null;
-  const start = rotation++ % keys.length;
-  let disabled = 0;
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[(start + i) % keys.length];
-    const host = chain === "base" ? "base-mainnet" : "bnb-mainnet";
-    const url = "https://" + host + ".g.alchemy.com/v2/" + encodeURIComponent(key);
-    const call = async (params) => {
-      const r = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "alchemy_getAssetTransfers", params: [params] }),
-      });
-      const j = await r.json().catch(() => null);
-      return { r, j };
-    };
-    let state = "ok";
-    const all = [];
-    try {
-      const responses = await Promise.all(
-        ["fromAddress", "toAddress"].map(async (dir) => {
-          const params = {
-            [dir]: wallet,
-            category: ["external", "internal", "erc20"],
-            maxCount: "0x3e8",
-            order: "desc",
-            withMetadata: true,
-          };
-          let res = await call(params);
-          const msg = String(res.j?.error?.message || "").toLowerCase();
-          if ((!res.r.ok || res.j?.error) && (msg.includes("internal") || msg.includes("category"))) {
-            res = await call({ ...params, category: ["external", "erc20"] });
-          }
-          return res;
-        })
-      );
-      for (const { r, j } of responses) {
-        if (!r.ok || !j || j.error) {
-          const msg = String(j?.error?.message || "").toLowerCase();
-          state = r.status === 403 || msg.includes("not enabled") ? "disabled" : "error";
-          break;
-        }
-        all.push(...(j.result?.transfers || []));
-      }
-      if (state === "ok") {
-        // Incoming token spam can hide native sale proceeds; fetch those proceeds separately as well.
+  const head = await latestBlock(chain, env);
+  let from = Number(fromBlock || 0);
+  if (!from) from = head ? Math.max(0, head - (LOOKBACK_BLOCKS[chain] || 30000)) : 0;
+  else from = Math.max(0, from - 5);
+  const fromHex = "0x" + from.toString(16);
+  const all = [];
+  let disabledAll = true;
+  for (const dir of ["fromAddress", "toAddress"]) {
+    let pageKey = null;
+    for (let page = 0; page < 3; page++) {
+      const params = {
+        [dir]: wallet,
+        category: ["external", "internal", "erc20"],
+        fromBlock: fromHex,
+        maxCount: "0x64",
+        order: "asc",
+        withMetadata: true,
+      };
+      if (pageKey) params.pageKey = pageKey;
+      const start = rotation++ % keys.length;
+      let res = null;
+      for (let i = 0; i < keys.length && !res; i++) {
+        const key = keys[(start + i) % keys.length];
+        const url = "https://" + (chain === "base" ? "base-mainnet" : "bnb-mainnet") + ".g.alchemy.com/v2/" + encodeURIComponent(key);
         try {
-          const { r, j } = await call({
-            toAddress: wallet,
-            category: ["internal"],
-            maxCount: "0x3e8",
-            order: "desc",
-            withMetadata: true,
+          let r = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "alchemy_getAssetTransfers", params: [params] }),
+            signal: AbortSignal.timeout(12000),
           });
+          let j = await r.json().catch(() => null);
+          const msg = String(j?.error?.message || "").toLowerCase();
+          if ((!r.ok || j?.error) && (msg.includes("internal") || msg.includes("category"))) {
+            r = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                jsonrpc: "2.0",
+                id: 1,
+                method: "alchemy_getAssetTransfers",
+                params: [{ ...params, category: ["external", "erc20"] }],
+              }),
+              signal: AbortSignal.timeout(12000),
+            });
+            j = await r.json().catch(() => null);
+          }
           if (r.ok && j && !j.error) {
-            const seen = new Set(all.map((t) => t.uniqueId).filter(Boolean));
-            for (const t of j.result?.transfers || []) {
-              if (!t.uniqueId || !seen.has(t.uniqueId)) {
-                all.push(t);
-                if (t.uniqueId) seen.add(t.uniqueId);
-              }
-            }
+            res = j.result || {};
+            disabledAll = false;
+          } else if (!(r.status === 403 || msg.includes("not enabled"))) {
+            disabledAll = false;
           }
         } catch {
-          // Receipt and trace fallback recover missing sale proceeds.
+          disabledAll = false;
         }
       }
-    } catch {
-      state = "error";
+      if (!res) return disabledAll && dir === "fromAddress" ? { disabled: true } : null;
+      all.push(...(res.transfers || []));
+      pageKey = res.pageKey || null;
+      if (!pageKey) break;
     }
-    if (state === "ok") {
-      alchemyOff.delete(chain);
-      all.sort((a, b) => Number(BigInt(b.blockNum || 0)) - Number(BigInt(a.blockNum || 0)));
-      return { transfers: all };
-    }
-    if (state === "disabled") disabled++;
   }
-  if (disabled === keys.length) {
-    alchemyOff.set(chain, Date.now());
-    return { disabled: true };
+  alchemyOff.delete(chain);
+  const seen = new Set();
+  const uniq = [];
+  for (const t of all) {
+    const k = t.uniqueId || [t.hash, t.from, t.to, t.category, t.value].join("|");
+    if (seen.has(k)) continue;
+    seen.add(k);
+    uniq.push(t);
   }
-  return null;
+  uniq.sort((a, b) => Number(BigInt(b.blockNum || 0)) - Number(BigInt(a.blockNum || 0)));
+  return { transfers: uniq, head };
 }

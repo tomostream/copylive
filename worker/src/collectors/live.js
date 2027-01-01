@@ -2,11 +2,12 @@
  * Live status and stream session collector (Twitch GQL & Kick).
  */
 import { TWITCH_GQL_CLIENT_ID } from "../constants.js";
+import { cacheGet, cachePut, tryWrite } from "../state.js";
 
 export async function collectLiveStatus(env) {
   const now = Math.floor(Date.now() / 1000);
   const { results: streamers } = await env.DB.prepare(
-    "SELECT id, platform, channels_json, is_live, live_started_at FROM streamers WHERE active = 1"
+    "SELECT id, platform, channels_json, is_live, live_started_at, viewers, last_live_at FROM streamers WHERE active = 1"
   ).all();
   const twChannels = [];
   const kickChannels = [];
@@ -72,18 +73,14 @@ export async function collectLiveStatus(env) {
   // 2. Kick (check up to 6 per run on a rotating cursor to keep subrequests low)
   const uniqKick = [...new Set(kickChannels)];
   if (uniqKick.length > 0) {
-    const kRow = await env.DB.prepare("SELECT value FROM kv_meta WHERE key = 'kick_idx'").first();
+    const kRow = await cacheGet("kick_idx");
     let kIdx = kRow ? parseInt(kRow.value, 10) || 0 : 0;
     const batch = [];
     for (let i = 0; i < Math.min(6, uniqKick.length); i++) {
       batch.push(uniqKick[(kIdx + i) % uniqKick.length]);
     }
     kIdx = (kIdx + batch.length) % uniqKick.length;
-    await env.DB.prepare(
-      "INSERT INTO kv_meta (key, value, updated_at) VALUES ('kick_idx', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
-    )
-      .bind(String(kIdx), now)
-      .run();
+    await cachePut("kick_idx", { value: String(kIdx) });
 
     await Promise.all(
       batch.map(async (slug) => {
@@ -153,65 +150,64 @@ export async function collectLiveStatus(env) {
     }
   }
 
-  // Apply status updates + stream_sessions tracking
+  // Write only when something changed: live flag flips, or a viewer count moves by >= 25%.
+  // Viewer-only churn and updated_at bumps were the bulk of the old per-run writes.
+  const prevById = new Map(streamers.map((s) => [s.id, s]));
   const stmts = [];
   for (const [sid, st] of liveByStreamer.entries()) {
+    const prev = prevById.get(sid) || {};
+    const wasLive = Number(prev.is_live) === 1;
+    const isLive = !!st.isLive;
+    const pv = Number(prev.viewers || 0);
+    const nv = Number(st.viewers || 0);
+    const viewersMoved = isLive && Math.abs(nv - pv) >= Math.max(10, pv * 0.25);
+    const lastLiveNewer = !isLive && st.lastLive && Number(st.lastLive) > Number(prev.last_live_at || 0) + 60;
+    if (wasLive === isLive && !viewersMoved && !lastLiveNewer) continue;
     stmts.push(
       env.DB.prepare(
-        `UPDATE streamers SET
-          is_live = ?,
-          viewers = ?,
-          stream_title = COALESCE(?, stream_title),
-          avatar_url = COALESCE(?, avatar_url),
-          live_started_at = CASE WHEN ? = 1 THEN COALESCE(live_started_at, ?) ELSE NULL END,
-          last_live_at = COALESCE(?, last_live_at),
-          updated_at = ?
-        WHERE id = ?`
+        "UPDATE streamers SET is_live = ?, viewers = ?, stream_title = COALESCE(?, stream_title), " +
+          "avatar_url = COALESCE(?, avatar_url), " +
+          "live_started_at = CASE WHEN ? = 1 THEN COALESCE(live_started_at, ?) ELSE NULL END, " +
+          "last_live_at = CASE WHEN ? IS NULL THEN last_live_at ELSE MAX(COALESCE(last_live_at, 0), ?) END " +
+          "WHERE id = ?"
       ).bind(
-        st.isLive ? 1 : 0,
-        st.isLive ? (st.viewers ?? 0) : null,
-        st.isLive ? st.title : null,
+        isLive ? 1 : 0,
+        isLive ? (st.viewers ?? 0) : null,
+        isLive ? st.title : null,
         st.avatar,
-        st.isLive ? 1 : 0,
+        isLive ? 1 : 0,
         st.startedAt || now,
-        st.lastLive,
-        now,
+        isLive ? st.lastLive || now : st.lastLive,
+        isLive ? st.lastLive || now : st.lastLive,
         sid
       )
     );
   }
-  if (stmts.length > 0) await env.DB.batch(stmts);
+  let writesOk = true;
+  if (stmts.length > 0) writesOk = (await tryWrite(() => env.DB.batch(stmts))).ok;
 
-  // Manage open stream_sessions
+  // Sessions: insert on start, close on end. No per-run last_seen/peak updates.
   const { results: openSessions } = await env.DB.prepare(
-    "SELECT id, streamer_id, peak_viewers, last_seen_at FROM stream_sessions WHERE ended_at IS NULL"
+    "SELECT id, streamer_id, last_seen_at FROM stream_sessions WHERE ended_at IS NULL"
   ).all();
   const openByStreamer = new Map(openSessions.map((s) => [s.streamer_id, s]));
   const sessionStmts = [];
-
   for (const [sid, st] of liveByStreamer.entries()) {
     const open = openByStreamer.get(sid);
-    if (st.isLive) {
-      if (open) {
-        const peak = Math.max(open.peak_viewers || 0, st.viewers || 0);
-        sessionStmts.push(
-          env.DB.prepare(
-            "UPDATE stream_sessions SET peak_viewers = ?, title = COALESCE(?, title), last_seen_at = ? WHERE id = ?"
-          ).bind(peak, st.title, now, open.id)
-        );
-      } else {
-        sessionStmts.push(
-          env.DB.prepare(
-            "INSERT INTO stream_sessions (streamer_id, platform, channel, title, started_at, peak_viewers, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-          ).bind(sid, st.platform, st.channel, st.title || "", st.startedAt || now, st.viewers || 0, now)
-        );
-      }
-    } else if (open && now - open.last_seen_at >= 180) {
+    if (st.isLive && !open) {
       sessionStmts.push(
-        env.DB.prepare("UPDATE stream_sessions SET ended_at = ? WHERE id = ?").bind(open.last_seen_at, open.id)
+        env.DB.prepare(
+          "INSERT INTO stream_sessions (streamer_id, platform, channel, title, started_at, peak_viewers, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(sid, st.platform, st.channel, st.title || "", st.startedAt || now, st.viewers || 0, now)
       );
+    } else if (!st.isLive && open) {
+      sessionStmts.push(env.DB.prepare("UPDATE stream_sessions SET ended_at = ? WHERE id = ?").bind(now, open.id));
     }
   }
-  if (sessionStmts.length > 0) await env.DB.batch(sessionStmts);
-  return { checked: liveByStreamer.size, liveNow: [...liveByStreamer.values()].filter((x) => x.isLive).length };
+  if (sessionStmts.length > 0 && writesOk) writesOk = (await tryWrite(() => env.DB.batch(sessionStmts))).ok;
+
+  const liveNow = new Set([...liveByStreamer.entries()].filter(([, x]) => x.isLive).map(([sid]) => sid));
+  // Streamers the live check did not cover (e.g. Kick channels outside this rotation) keep their stored flag.
+  for (const s of streamers) if (!liveByStreamer.has(s.id) && Number(s.is_live) === 1) liveNow.add(s.id);
+  return { checked: liveByStreamer.size, liveNow: liveNow.size, liveIds: [...liveNow], writesOk };
 }

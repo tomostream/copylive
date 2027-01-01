@@ -1,4 +1,5 @@
 import { jsonRes } from "../constants.js";
+import { readHeartbeat } from "../db.js";
 
 // Compact trade history for the site overview (streamer list stats, PnL windows, profile stats).
 // Rows are arrays: [streamer, chain, side, token, symbol, amount, quoteSymbol, quoteAmount, ts, tx]
@@ -30,7 +31,16 @@ export async function handleOverviewData(env, req) {
   for (const w of wr.results || []) {
     (wallets[w.streamer_id] ||= []).push(w.chain + ":" + w.address);
   }
-  const data = { source: "d1", updated: now, count: trades.length, wallets, trades };
+  const heartbeat = await readHeartbeat(env);
+  const data = {
+    source: "d1",
+    updated: now,
+    count: trades.length,
+    wallets,
+    trades,
+    heartbeat,
+    writesDown: !heartbeat || now - heartbeat > 600,
+  };
   cached = { now, data };
   return jsonRes(data, req, 200, 30);
 }

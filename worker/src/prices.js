@@ -2,6 +2,7 @@
  * Native token USD pricing (SOL, ETH, BNB) with D1 cache.
  */
 import { STABLES } from "./constants.js";
+import { cacheGet, cachePut } from "./state.js";
 
 export function quoteUsdPrice(sym, px) {
   if (!sym) return 0;
@@ -15,7 +16,7 @@ export function quoteUsdPrice(sym, px) {
 
 export async function getPrices(env) {
   const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare("SELECT value, updated_at FROM kv_meta WHERE key = 'prices'").first();
+  const row = await cacheGet("prices");
   if (row && now - row.updated_at < 600) {
     try {
       return JSON.parse(row.value);
@@ -41,10 +42,6 @@ export async function getPrices(env) {
       if (j.binancecoin?.usd) px.BNB = Number(j.binancecoin.usd);
     }
   } catch {}
-  await env.DB.prepare(
-    "INSERT INTO kv_meta (key, value, updated_at) VALUES ('prices', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
-  )
-    .bind(JSON.stringify(px), now)
-    .run();
+  await cachePut("prices", { value: JSON.stringify(px), updated_at: now }, 3600);
   return px;
 }

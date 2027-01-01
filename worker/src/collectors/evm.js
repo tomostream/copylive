@@ -3,7 +3,7 @@
  */
 import { QUOTES_EVM } from "../constants.js";
 import { quoteUsdPrice } from "../prices.js";
-import { alchemyTransfers, fetchBnbWalletArchive } from "./bnb.js";
+import { alchemyTransfers } from "./bnb.js";
 import { enrichEvmSells, removeIntermediateTransfers } from "./evm-sells.js";
 
 export function parseAlchemyTransfers(transfers, chain, wallet, px) {
@@ -73,19 +73,15 @@ export function parseAlchemyTransfers(transfers, chain, wallet, px) {
 }
 
 export async function fetchEvmWallet(walletRow, env, px, existing = null) {
-  const a = await alchemyTransfers(walletRow.chain, walletRow.address, env);
+  const m = /^blk:(\d+)$/.exec(String(walletRow.scan_cursor || walletRow.last_cursor || ""));
+  const a = await alchemyTransfers(walletRow.chain, walletRow.address, env, m ? Number(m[1]) : 0);
   if (a && a.transfers) {
     const cleaned = removeIntermediateTransfers(a.transfers, walletRow.address);
     const enriched = await enrichEvmSells(cleaned, walletRow.chain, walletRow.address, env, existing);
     const trades = parseAlchemyTransfers(enriched, walletRow.chain, walletRow.address, px);
-    return { trades, cursor: a.transfers[0]?.blockNum || walletRow.last_cursor, backfilled: 1 };
+    const cursor = a.head ? "blk:" + a.head : walletRow.last_cursor;
+    return { trades, cursor, backfilled: 1 };
   }
-  if (walletRow.chain === "bnb") {
-    try {
-      return await fetchBnbWalletArchive(walletRow, px);
-    } catch {
-      return { trades: [], cursor: walletRow.last_cursor, backfilled: walletRow.backfilled_to };
-    }
-  }
+  // No archive backfill fallback: it scans blocks and receipts heavily. Retry on the next poll instead.
   return { trades: [], cursor: walletRow.last_cursor, backfilled: walletRow.backfilled_to, failed: true };
 }

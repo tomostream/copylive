@@ -12,6 +12,9 @@ import {
   collectWalletIds,
   internalCollectorToken,
   recomputePnlDaily,
+  syncMissingWallets,
+  dailyMaintenance,
+  writeHeartbeat,
 } from "./db.js";
 import { handlePnlLeaderboard, handleStreamerPnl } from "./routes/pnl.js";
 import { handleStreamerTrades } from "./routes/trades.js";
@@ -108,8 +111,19 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
       (async () => {
-        await collectLiveStatus(env);
-        await collectAllWallets(env);
+        const live = await collectLiveStatus(env);
+        let writesOk = live.writesOk !== false;
+        if (writesOk) {
+          try {
+            const sync = await syncMissingWallets(env);
+            if (sync.ok === false) writesOk = false;
+          } catch (e) {
+            console.error("Wallet sync failed", e?.message || String(e));
+          }
+        }
+        const trades = await collectAllWallets(env, { liveIds: live.liveIds || [] });
+        if (writesOk) writesOk = await writeHeartbeat(env, { live: live.liveNow, wallets: trades.walletsPolled });
+        if (writesOk) await dailyMaintenance(env);
       })()
     );
   },

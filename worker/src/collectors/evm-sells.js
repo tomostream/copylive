@@ -1,5 +1,8 @@
 import { QUOTES_EVM } from "../constants.js";
 import { alchemyKeys } from "./bnb.js";
+import { cacheGet, cachePut } from "../state.js";
+
+let sellKeyRotation = 0;
 
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const WITHDRAWAL = "0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65";
@@ -189,6 +192,13 @@ export async function enrichEvmSells(transfers, chain, wallet, env, existing = n
       if (c) additions.push(c);
       continue;
     }
+    // Permanent per-tx cache (Cache API, 30 days, refreshed on hit) so a tx is traced at most once.
+    const stored = await cacheGet("sell/" + key.replace(/\|/g, "/"));
+    if (stored && stored.done) {
+      remember(key, stored.payout || null);
+      if (stored.payout) additions.push(stored.payout);
+      continue;
+    }
     candidates.push({
       h,
       key,
@@ -201,14 +211,15 @@ export async function enrichEvmSells(transfers, chain, wallet, env, existing = n
   if (!candidates.length) return additions.length ? [...transfers, ...additions] : transfers;
   const priority = (c) => (c.outs.some((t) => ROUTERS.has(lower(t.to))) ? 1 : 0);
   candidates.sort((a, b) => priority(b) - priority(a) || b.ts - a.ts);
-  const selected = candidates.slice(0, 80);
+  // Incremental windows are small; cap traces per poll.
+  const selected = candidates.slice(0, 12);
   const keys = alchemyKeys(env);
   if (!keys.length) return [...transfers, ...additions];
   const url =
     "https://" +
     (chain === "base" ? "base-mainnet" : "bnb-mainnet") +
     ".g.alchemy.com/v2/" +
-    encodeURIComponent(keys[Math.floor(Math.random() * keys.length)]);
+    encodeURIComponent(keys[sellKeyRotation++ % keys.length]);
   const traces = await batch(
     url,
     selected.map((c) => ({ hash: c.h, method: "debug_traceTransaction", params: [c.h, { tracer: "callTracer" }] }))
@@ -246,7 +257,10 @@ export async function enrichEvmSells(transfers, chain, wallet, env, existing = n
     const synthetic = payout
       ? { ...payout, hash: c.h, to: w, blockNum: c.blockNum, metadata: c.metadata, uniqueId: c.h + ":recovered" }
       : null;
-    if (tr || rc) remember(c.key, synthetic);
+    if (tr || rc) {
+      remember(c.key, synthetic);
+      await cachePut("sell/" + c.key.replace(/\|/g, "/"), { done: true, payout: synthetic }, 30 * 86400);
+    }
     if (synthetic) additions.push(synthetic);
   }
   return [...transfers, ...additions];
